@@ -29,13 +29,13 @@ abstract final class KnectSpacing {
   static const xl = 20.0;
   static const xxl = 24.0;
   static const section = 32.0;
-  static const page = EdgeInsets.all(xl);
+  static const page = EdgeInsets.all(lg);
 }
 
 abstract final class KnectRadius {
-  static const field = 12.0;
-  static const card = 16.0;
-  static const sheet = 24.0;
+  static const field = 8.0;
+  static const card = 12.0;
+  static const sheet = 16.0;
   static const pill = 99.0;
 }
 

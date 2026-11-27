@@ -19,6 +19,16 @@ Per-screen measurements (header heights, padding, radius, button and text sizes,
 
 ## Current screens
 
+Task 7 (2026-11-27): central theme applies Roboto typography, 8 dp fields,
+12 dp cards, 16 dp sheet corners, 48 dp buttons and a 64 dp navigation bar.
+Shared sheet, section header, menu row, skeleton, existing empty/error views,
+and status labels support the screen work. ENERGY 2 / RHYTHM 2 / MOTION 1:
+violet identifies primary work actions, flat grouped surfaces separate content,
+and sheets use only platform transitions. Neutral SVG containers preserve Knect
+icons and readable contrast; status colors encode approval outcomes.
+Verified: analyzer clean; 10 targeted widget/contrast checks, including shared
+components at 320/390 dp, enlarged text, and both brightness modes.
+
 Home uses greeting/photo/bell, a shift/attendance card, quick actions, announcements, and manager direct reports. Quick actions use neutral icon containers rather than purple-on-purple.
 
 Inbox retains Notifications and Need My Approval with role restrictions and clear loading/empty/error states. Requests retains approval inbox/categories and uses a bottom-right floating plus to open the category sheet. Bottom list padding clears the floating action.
