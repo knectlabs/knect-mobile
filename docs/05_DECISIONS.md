@@ -252,3 +252,7 @@ Requests uses a trailing AppBar plus button with the New request tooltip to open
 ### 2026-10-06: Requests floating add button
 
 At user direction, New request moves from the AppBar to the standard bottom-right FloatingActionButton above the main navigation. It retains its tooltip, widget key, and category sheet. Request list bottom padding leaves space to scroll the final item clear of the button.
+
+## Talenta-aligned mobile layout (2026-11-27)
+
+At the user's direction, the employee mobile app follows Talenta Mobile closely in layout, flow order, sizes, spacing, and component style (headers, cards, bottom sheets, form fields, buttons, status chips). Knect keeps its own SVG icons (`assets/icons/`), logo (`assets/brand/`), Roboto font (`KnectTypography`), and violet palette (`lib/core/brand/brand.dart`); light/dark still follows the system. Mekari images, icons, illustrations, and logos are not copied into any repository. This narrows the "inspiration only / not a pixel-perfect clone" guidance for mobile layout, but not for brand identity. Scope is the existing screens only; Talenta features Knect lacks (breaks, overtime summary, bulk approval, Files, warning letters, Tasks) stay in the backlog. Admin web keeps its current style and gains only functional pages for new features. Reference screenshots and measurements are kept locally in the git-ignored `kerjancok-mobile/.agents/talenta-ref/` and are never committed.

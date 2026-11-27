@@ -1,6 +1,12 @@
 # Knect Mobile visual system
 
-Updated 2026-10-06. The current design uses the original Knect violet palette and system light/dark mode, following the user's reversal of the earlier bright-only palette. Talenta is a hierarchy/interaction reference only; its branding, images, and colors are not copied.
+Updated 2026-11-27. The design uses the original Knect violet palette and system light/dark mode, following the user's reversal of the earlier bright-only palette.
+
+## Talenta alignment
+
+Layout, flow order, sizes, spacing, and component style follow Talenta Mobile closely (decision "Talenta-aligned mobile layout" in 05_DECISIONS.md). This supersedes the earlier "hierarchy/interaction reference only" scope. Knect keeps its SVG icons, logo, Roboto font (`KnectTypography`), and violet palette; Talenta's red/blue map to the Knect primary, and Talenta illustrations become a Knect icon in a tinted circle. Mekari images, icons, illustrations, and logos are not copied.
+
+Per-screen measurements (header heights, padding, radius, button and text sizes, bottom-sheet patterns) are kept outside git in `.agents/talenta-ref/INDEX.md`, built from Talenta help-center articles. The redesign covers existing screens only: Home, Live Attendance, Attendance Log, Time Off, Overtime, Correction, Approvals, Inbox, Payslip, Reimbursement, Announcements, Account, and auth. The "Current screens" section below describes the state before that redesign and is updated as screens change.
 
 ## Theme and assets
 

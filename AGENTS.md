@@ -8,7 +8,7 @@ Knect is inspired by mature HRIS products such as **Mekari Talenta**, but it is 
 
 Mekari Talenta is the primary UX/design reference.
 
-Do **not** create a pixel-perfect clone.
+For the employee mobile app, layout, flow order, sizes, spacing, and component style follow Talenta Mobile closely (see `docs/05_DECISIONS.md`, "Talenta-aligned mobile layout"). Knect keeps its own SVG icons, logo, Roboto font, and violet palette. Never copy Mekari images, icons, illustrations, or logos into the repository.
 
 Use Talenta as inspiration for:
 
@@ -643,6 +643,16 @@ Avoid putting all API requests directly inside widgets.
 Primary reference:
 
 **Mekari Talenta**
+
+Mobile screens copy Talenta Mobile's layout, flow order, sizes, spacing, and component style (headers, cards, bottom sheets, form fields, buttons, status chips). Identity stays Knect:
+
+- icons: `assets/icons/*.svg` and existing Material icons
+- logo: `assets/brand/`
+- font: Roboto via `KnectTypography`
+- colors: violet palette in `lib/core/brand/brand.dart`; Talenta's red/blue map to Knect primary
+- light/dark follows the system theme
+
+Do not copy Mekari images, icons, illustrations, or logos. Local screenshots and measurements live in the git-ignored `.agents/talenta-ref/INDEX.md`; never commit them. Talenta features Knect does not have yet (breaks, overtime summary, bulk approval, Files, warning letters, Tasks) stay in the backlog.
 
 Secondary references:
 
