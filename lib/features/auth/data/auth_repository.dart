@@ -18,6 +18,8 @@ abstract interface class AuthRepository {
   Future<void> signOut();
 
   Future<void> signOutEverywhere();
+  Future<void> requestPasswordReset(String email);
+  Future<void> changePassword(String currentPassword, String newPassword);
 }
 
 /// Authentication calls against the Knect API (06_API_CONVENTIONS.md §2).
@@ -71,6 +73,22 @@ class ApiAuthRepository implements AuthRepository {
   Future<CurrentUser> currentUser() async {
     final response = await _api.dio.get<Object?>('/auth/me');
     return CurrentUser.fromJson(unwrapData(response.data));
+  }
+
+  @override
+  Future<void> requestPasswordReset(String email) async {
+    await _api.dio.post('/auth/password-reset/request',
+        data: {'email': email.trim()},
+        options: Options(extra: {skipAuthRefresh: true}));
+  }
+
+  @override
+  Future<void> changePassword(
+      String currentPassword, String newPassword) async {
+    await _api.dio.post('/auth/change-password', data: {
+      'currentPassword': currentPassword,
+      'newPassword': newPassword,
+    });
   }
 
   /// Ends this device's session on the API (best effort) and locally.

@@ -286,8 +286,11 @@ void main() {
       await tester.tap(find.text('Account'));
       await tester.pumpAndSettle();
       expect(find.text('Personal Info'), findsOneWidget);
-      expect(find.byKey(const Key('profile.signOut')), findsOneWidget);
       await _capture(tester, 'account-$width');
+      await tester.scrollUntilVisible(
+          find.byKey(const Key('profile.signOut')), 100,
+          scrollable: find.byType(Scrollable).last);
+      expect(find.byKey(const Key('profile.signOut')), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.tap(find.text('Home'));
       await tester.pumpAndSettle();

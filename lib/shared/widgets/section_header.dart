@@ -10,14 +10,17 @@ class SectionHeader extends StatelessWidget {
   final String actionLabel;
   final VoidCallback? onAction;
   @override
-  Widget build(BuildContext context) => Row(children: [
-        Expanded(
-            child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
-        if (onAction != null)
-          Flexible(
-              flex: 2,
-              child: TextButton(
-                  onPressed: onAction,
-                  child: Text(actionLabel, textAlign: TextAlign.end))),
-      ]);
+  Widget build(BuildContext context) => LayoutBuilder(
+      builder: (context, constraints) => Row(children: [
+            Expanded(
+                child:
+                    Text(title, style: Theme.of(context).textTheme.titleLarge)),
+            if (onAction != null)
+              ConstrainedBox(
+                  constraints:
+                      BoxConstraints(maxWidth: constraints.maxWidth * .45),
+                  child: TextButton(
+                      onPressed: onAction,
+                      child: Text(actionLabel, textAlign: TextAlign.end))),
+          ]));
 }

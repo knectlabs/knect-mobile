@@ -19,6 +19,24 @@ Per-screen measurements (header heights, padding, radius, button and text sizes,
 
 ## Current screens
 
+Tasks 8–12 (2026-11-27): Home uses a full-width Knect header, overlapping shift
+card and four-column app grid; All Apps opens the shared sheet. Live Attendance
+keeps the map/location policy flow and opens a confirmation sheet before selfie
+or submission. Attendance history has server-side month boundaries and totals.
+Requests use date/time sheets and a pinned submit action. Inbox uses a centered
+header, notification/approval tabs and the shared approval sheet. Account groups
+info and settings into cards and reuses MenuTile rather than a second menu class.
+Login removes promotional copy and links to the functional password reset flow;
+required password changes redirect from both sign-in and session restoration.
+
+Roboto regular/medium/bold and its license are bundled in `assets/fonts`.
+Empty states use a small icon and concise text without an extra bordered card.
+No emoji are used. Explanatory copy and duplicate schedule bands were removed;
+required attendance notes and actionable errors remain. Shared section actions
+are width constrained so their titles fit narrow screens and enlarged text.
+Actual Roboto renders of Home, Inbox and Account were visually inspected at
+390 dp; automated checks also cover 320 dp, 1.3× text and dark theme.
+
 Task 7 (2026-11-27): central theme applies Roboto typography, 8 dp fields,
 12 dp cards, 16 dp sheet corners, 48 dp buttons and a 64 dp navigation bar.
 Shared sheet, section header, menu row, skeleton, existing empty/error views,

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import '../../../core/routing/app_router.dart';
 
 import '../../../core/async/async_value.dart';
 import '../../../core/time/format.dart';
-import '../../../core/theme/knect_tokens.dart';
-import '../../../shared/widgets/knect_feature_icon.dart';
+import '../../../shared/widgets/menu_tile.dart';
 
 import '../../auth/application/auth_cubit.dart';
 import '../../auth/domain/auth_models.dart';
@@ -71,7 +72,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final user = context.select((AuthCubit cubit) => cubit.state.user);
     final profileState = context.watch<ProfileCubit>().state;
     final profile = profileState.valueOrPrevious;
@@ -106,90 +106,108 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               if (profile != null) ...[
                 const _SectionTitle('My Info'),
-                _MenuTile(
-                  icon: Icons.account_circle_outlined,
-                  label: 'Personal Info',
-                  onTap: () => open('Personal Info', [
-                    (Icons.person_outline, 'Full name', profile.fullName),
-                    (Icons.badge_outlined, 'Employee ID', profile.code),
-                    (Icons.mail_outline, 'Email', profile.email ?? user?.email),
-                    (Icons.phone_outlined, 'Phone', profile.phone),
-                  ]),
-                ),
-                _MenuTile(
-                  icon: Icons.work_outline,
-                  label: 'Employment Info',
-                  onTap: () => open('Employment Info', [
-                    (Icons.work_outline, 'Position', profile.position?.name),
-                    (
-                      Icons.groups_outlined,
-                      'Department',
-                      profile.department?.name
-                    ),
-                    (Icons.place_outlined, 'Office', profile.office?.name),
-                    (
-                      Icons.supervisor_account_outlined,
-                      'Manager',
-                      profile.manager?.name
-                    ),
-                    (
-                      Icons.event_outlined,
-                      'Join date',
-                      Clock.date(profile.joinDate)
-                    ),
-                    (
-                      Icons.verified_outlined,
-                      'Status',
-                      _status(profile.status)
-                    ),
-                  ]),
-                ),
-                _MenuTile(
-                  icon: Icons.emergency_outlined,
-                  label: 'Emergency Contact Info',
-                  onTap: () => open('Emergency Contact Info', [
-                    (
-                      Icons.person_outline,
-                      'Name',
-                      profile.emergencyContactName
-                    ),
-                    (
-                      Icons.phone_outlined,
-                      'Phone',
-                      profile.emergencyContactPhone
-                    ),
-                  ]),
-                ),
+                Card(
+                    margin: const EdgeInsets.symmetric(horizontal: 12),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(children: [
+                      MenuTile(
+                        icon: Icons.account_circle_outlined,
+                        label: 'Personal Info',
+                        onTap: () => open('Personal Info', [
+                          (Icons.person_outline, 'Full name', profile.fullName),
+                          (Icons.badge_outlined, 'Employee ID', profile.code),
+                          (
+                            Icons.mail_outline,
+                            'Email',
+                            profile.email ?? user?.email
+                          ),
+                          (Icons.phone_outlined, 'Phone', profile.phone),
+                        ]),
+                      ),
+                      MenuTile(
+                        icon: Icons.work_outline,
+                        label: 'Employment Info',
+                        onTap: () => open('Employment Info', [
+                          (
+                            Icons.work_outline,
+                            'Position',
+                            profile.position?.name
+                          ),
+                          (
+                            Icons.groups_outlined,
+                            'Department',
+                            profile.department?.name
+                          ),
+                          (
+                            Icons.place_outlined,
+                            'Office',
+                            profile.office?.name
+                          ),
+                          (
+                            Icons.supervisor_account_outlined,
+                            'Manager',
+                            profile.manager?.name
+                          ),
+                          (
+                            Icons.event_outlined,
+                            'Join date',
+                            Clock.date(profile.joinDate)
+                          ),
+                          (
+                            Icons.verified_outlined,
+                            'Status',
+                            _status(profile.status)
+                          ),
+                        ]),
+                      ),
+                      MenuTile(
+                        icon: Icons.emergency_outlined,
+                        label: 'Emergency Contact Info',
+                        onTap: () => open('Emergency Contact Info', [
+                          (
+                            Icons.person_outline,
+                            'Name',
+                            profile.emergencyContactName
+                          ),
+                          (
+                            Icons.phone_outlined,
+                            'Phone',
+                            profile.emergencyContactPhone
+                          ),
+                        ]),
+                      ),
+                    ])),
               ],
               const _SectionTitle('Settings'),
-              _MenuTile(
-                icon: Icons.face_retouching_natural,
-                label: 'Profile photo',
-                onTap: () => pushPage(context, const ProfilePhotoScreen()),
-              ),
-              _MenuTile(
-                key: const Key('profile.signOut'),
-                icon: Icons.logout,
-                label: 'Sign out',
-                showChevron: false,
-                onTap: _busy ? null : () => _signOut(everywhere: false),
-              ),
-              _MenuTile(
-                icon: Icons.devices_outlined,
-                label: 'Sign out of all devices',
-                showChevron: false,
-                onTap: _busy ? null : () => _signOut(everywhere: true),
-              ),
-              if (user != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-                  child: Text(
-                    'Signed in as ${user.email} · ${user.role.label}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+              Card(
+                  margin: const EdgeInsets.symmetric(horizontal: 12),
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(children: [
+                    MenuTile(
+                        icon: Icons.lock_outline,
+                        label: 'Change password',
+                        onTap: () => context
+                            .push('${AppRoutes.changePassword}?optional=true')),
+                    MenuTile(
+                      icon: Icons.face_retouching_natural,
+                      label: 'Profile photo',
+                      onTap: () =>
+                          pushPage(context, const ProfilePhotoScreen()),
                     ),
-                  ),
-                ),
+                    MenuTile(
+                      key: const Key('profile.signOut'),
+                      icon: Icons.logout,
+                      label: 'Sign out',
+                      showChevron: false,
+                      onTap: _busy ? null : () => _signOut(everywhere: false),
+                    ),
+                    MenuTile(
+                      icon: Icons.devices_outlined,
+                      label: 'Sign out of all devices',
+                      showChevron: false,
+                      onTap: _busy ? null : () => _signOut(everywhere: true),
+                    ),
+                  ])),
             ],
           ),
         ),
@@ -263,49 +281,10 @@ class _SectionTitle extends StatelessWidget {
           title,
           style: Theme.of(context)
               .textTheme
-              .titleLarge
+              .titleSmall
               ?.copyWith(fontWeight: FontWeight.w600),
         ),
       );
-}
-
-class _MenuTile extends StatelessWidget {
-  const _MenuTile({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.showChevron = true,
-    super.key,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
-  final bool showChevron;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        ListTile(
-          tileColor: Theme.of(context).colorScheme.surfaceContainerLowest,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-          leading: Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(KnectRadius.field)),
-            child: KnectFeatureIcon(icon: icon, size: 24),
-          ),
-          title: Text(label),
-          trailing: showChevron ? const Icon(Icons.chevron_right) : null,
-          onTap: onTap,
-        ),
-        const Divider(height: 1, indent: 72),
-      ],
-    );
-  }
 }
 
 typedef _Row = (IconData icon, String label, String? value);

@@ -70,6 +70,7 @@ class CurrentUser extends Equatable {
     required this.role,
     required this.organization,
     this.lastLoginAt,
+    this.mustChangePassword = false,
   });
 
   factory CurrentUser.fromJson(Map<String, Object?> json) {
@@ -79,6 +80,7 @@ class CurrentUser extends Equatable {
       email: _field<String>(json, 'email'),
       role: UserRole.parse(_field<String>(json, 'role')),
       lastLoginAt: lastLogin is String ? DateTime.tryParse(lastLogin) : null,
+      mustChangePassword: json['mustChangePassword'] == true,
       organization: OrganizationSummary.fromJson(
         _field<Map<String, Object?>>(json, 'organization'),
       ),
@@ -89,10 +91,19 @@ class CurrentUser extends Equatable {
   final String email;
   final UserRole role;
   final DateTime? lastLoginAt;
+  final bool mustChangePassword;
   final OrganizationSummary organization;
 
   @override
-  List<Object?> get props => [id, email, role, lastLoginAt, organization];
+  List<Object?> get props =>
+      [id, email, role, lastLoginAt, organization, mustChangePassword];
+
+  CurrentUser afterPasswordChange() => CurrentUser(
+      id: id,
+      email: email,
+      role: role,
+      organization: organization,
+      lastLoginAt: lastLoginAt);
 }
 
 /// Session issued by `POST /auth/login` and `POST /auth/refresh`.

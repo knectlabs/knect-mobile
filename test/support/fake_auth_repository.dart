@@ -31,6 +31,7 @@ class FakeAuthRepository implements AuthRepository {
   Object? signInError;
   Object? currentUserError;
   Object? signOutEverywhereError;
+  Object? passwordError;
   final List<String> calls = [];
   final _expired = StreamController<void>.broadcast();
 
@@ -71,5 +72,19 @@ class FakeAuthRepository implements AuthRepository {
     calls.add('signOutEverywhere');
     if (signOutEverywhereError case final error?) throw error;
     stored = false;
+  }
+
+  @override
+  Future<void> requestPasswordReset(String email) async {
+    calls.add('requestPasswordReset:$email');
+    if (passwordError case final error?) throw error;
+  }
+
+  @override
+  Future<void> changePassword(
+      String currentPassword, String newPassword) async {
+    calls.add('changePassword');
+    if (passwordError case final error?) throw error;
+    user = user.afterPasswordChange();
   }
 }

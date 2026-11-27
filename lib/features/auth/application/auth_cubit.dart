@@ -74,6 +74,11 @@ class AuthCubit extends Cubit<AuthState> {
 
   void signedIn(CurrentUser user) => emit(AuthState.authenticated(user));
 
+  void passwordChanged() {
+    final user = state.user;
+    if (user != null) emit(AuthState.authenticated(user.afterPasswordChange()));
+  }
+
   Future<void> signOut() async {
     await _repository.signOut();
     emit(const AuthState.unauthenticated());

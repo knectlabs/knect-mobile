@@ -53,6 +53,8 @@ String loginErrorMessage(ApiFailure failure) {
       return 'Incorrect email or password.';
     case 'ACCOUNT_INACTIVE':
       return 'This account has been deactivated. Contact your HR team.';
+    case 'ACCOUNT_NOT_ACTIVATED':
+      return 'Activate your account using the invitation from your email or HR team.';
     case 'ORGANIZATION_INACTIVE':
       return 'Your organization is not active. Contact your HR team.';
     case 'TOO_MANY_REQUESTS':

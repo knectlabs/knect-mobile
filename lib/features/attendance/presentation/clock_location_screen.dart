@@ -147,8 +147,6 @@ class _ClockLocationScreenState extends State<ClockLocationScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _ScheduleBand(schedule: widget.schedule),
-              const SizedBox(height: 12),
               _LocationSummary(
                   position: _position!, distance: distance, office: office),
               if (office != null)
@@ -156,9 +154,6 @@ class _ClockLocationScreenState extends State<ClockLocationScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Text(
                         '${office.name} · Office radius ${office.radiusMeters.round()} m')),
-              Text(widget.schedule.faceVerificationRequired
-                  ? 'Continue to take a selfie. Your face must be visible.'
-                  : 'Submit attendance using your current location.'),
               if (note != null)
                 Padding(
                     padding: const EdgeInsets.only(top: 12),

@@ -8,19 +8,28 @@ class MenuTile extends StatelessWidget {
       required this.onTap,
       this.subtitle,
       this.trailing,
+      this.showChevron = true,
       super.key});
   final IconData icon;
   final String label;
   final String? subtitle;
   final Widget? trailing;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+  final bool showChevron;
   @override
   Widget build(BuildContext context) => ListTile(
-        leading: SizedBox(
-            width: 24, height: 24, child: KnectFeatureIcon(icon: icon)),
+        tileColor: Theme.of(context).colorScheme.surfaceContainerLowest,
+        leading: Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(8)),
+            child: KnectFeatureIcon(icon: icon)),
         title: Text(label),
         subtitle: subtitle == null ? null : Text(subtitle!),
-        trailing: trailing ?? const Icon(Icons.chevron_right),
+        trailing:
+            trailing ?? (showChevron ? const Icon(Icons.chevron_right) : null),
         onTap: onTap,
       );
 }

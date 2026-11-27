@@ -102,10 +102,9 @@ class HomeScreen extends StatelessWidget {
                   context.read<AnnouncementsCubit>().load(),
                 ]),
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+                  padding: const EdgeInsets.only(bottom: 24),
                   children: [
                     Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 0),
                       padding: const EdgeInsets.fromLTRB(16, 20, 8, 32),
                       decoration: BoxDecoration(
                         color: theme.colorScheme.primary,
@@ -159,12 +158,19 @@ class HomeScreen extends StatelessWidget {
                     ),
                     Transform.translate(
                         offset: const Offset(0, -16),
-                        child: const _ShiftCard()),
+                        child: const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 12),
+                            child: _ShiftCard())),
+                    Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: _AppGrid(apps: apps)),
                     const SizedBox(height: 16),
-                    _AppGrid(apps: apps),
-                    const SizedBox(height: 16),
-                    const _AnnouncementsPreview(),
-                    _DirectReports(myEmployeeId: profile?.id),
+                    const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 12),
+                        child: _AnnouncementsPreview()),
+                    Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: _DirectReports(myEmployeeId: profile?.id)),
                   ],
                 ),
               ),

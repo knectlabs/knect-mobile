@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import '../../../core/routing/app_router.dart';
 
 import '../../../core/brand/brand.dart';
 import '../application/auth_cubit.dart';
@@ -133,22 +135,6 @@ class _BrandBand extends StatelessWidget {
                   ),
                 ),
               ],
-            ),
-            SizedBox(height: compact ? 20 : 36),
-            Text(
-              'Your workday,\nin one place.',
-              style: text.headlineMedium?.copyWith(
-                color: BrandColors.offWhite,
-                fontWeight: FontWeight.w700,
-                height: 1.15,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'Clock in, request leave, and follow approvals.',
-              style: text.bodyMedium?.copyWith(
-                color: BrandColors.offWhite.withValues(alpha: 0.8),
-              ),
             ),
           ],
         ),
@@ -307,26 +293,11 @@ class _LoginForm extends StatelessWidget {
                     : const Text('Sign in'),
               ),
               const SizedBox(height: 28),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.help_outline,
-                    size: 16,
-                    color: colors.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      'Forgot your password? Contact your HR team.',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              TextButton(
+                  onPressed: login.submitting
+                      ? null
+                      : () => context.push(AppRoutes.forgotPassword),
+                  child: const Text('Forgot password?')),
             ],
           ),
         );

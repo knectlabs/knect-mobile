@@ -88,27 +88,16 @@ class EmptyView extends StatelessWidget {
       margin: const EdgeInsets.all(KnectSpacing.lg),
       padding: const EdgeInsets.symmetric(
           horizontal: KnectSpacing.xxl, vertical: KnectSpacing.section),
-      decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(KnectRadius.card),
-          border: Border.all(color: theme.colorScheme.outlineVariant)),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Container(
-            width: 80,
-            height: 80,
-            decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(KnectRadius.sheet)),
-            child: Icon(icon,
-                size: 36, color: theme.colorScheme.onPrimaryContainer)),
-        const SizedBox(height: KnectSpacing.xxl),
+        Icon(icon, size: 32, color: theme.colorScheme.onSurfaceVariant),
+        const SizedBox(height: KnectSpacing.md),
         Text(title,
-            style: theme.textTheme.titleLarge, textAlign: TextAlign.center),
+            style: theme.textTheme.titleSmall, textAlign: TextAlign.center),
         if (message != null) ...[
           const SizedBox(height: KnectSpacing.sm),
           Text(message!,
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
+              style: theme.textTheme.bodySmall?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant)),
         ],
         if (action != null) ...[

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/auth/application/auth_cubit.dart';
 import '../../features/auth/presentation/login_screen.dart';
+import '../../features/auth/presentation/password_screen.dart';
 import '../../features/employee/presentation/employees_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/inbox/presentation/inbox_screen.dart';
@@ -16,6 +17,8 @@ import '../../features/requests/data/requests_repository.dart';
 
 abstract final class AppRoutes {
   static const login = '/login';
+  static const forgotPassword = '/forgot-password';
+  static const changePassword = '/change-password';
   static const home = '/home';
   static const employees = '/employees';
   static const requests = '/requests';
@@ -33,16 +36,37 @@ class AppRouter {
       redirect: (context, state) {
         final status = authCubit.state.status;
         final isLoginRoute = state.matchedLocation == AppRoutes.login;
+        final isForgotRoute = state.matchedLocation == AppRoutes.forgotPassword;
+        if (status == AuthStatus.authenticated &&
+            authCubit.state.user?.mustChangePassword == true) {
+          return state.matchedLocation == AppRoutes.changePassword
+              ? null
+              : AppRoutes.changePassword;
+        }
 
-        if (status != AuthStatus.authenticated && !isLoginRoute) {
+        if (status != AuthStatus.authenticated &&
+            !isLoginRoute &&
+            !isForgotRoute) {
           return AppRoutes.login;
         }
         if (status == AuthStatus.authenticated && isLoginRoute) {
           return AppRoutes.home;
         }
+        if (status == AuthStatus.authenticated &&
+            state.matchedLocation == AppRoutes.changePassword &&
+            authCubit.state.user?.mustChangePassword == false &&
+            state.uri.queryParameters['optional'] != 'true') {
+          return AppRoutes.home;
+        }
         return null;
       },
       routes: [
+        GoRoute(
+            path: AppRoutes.forgotPassword,
+            builder: (_, __) => const PasswordScreen(resetRequest: true)),
+        GoRoute(
+            path: AppRoutes.changePassword,
+            builder: (_, __) => const PasswordScreen()),
         GoRoute(
           path: AppRoutes.login,
           builder: (context, state) => const LoginScreen(),
