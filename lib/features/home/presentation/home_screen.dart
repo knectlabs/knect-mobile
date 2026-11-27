@@ -6,6 +6,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../shared/widgets/clock_action_buttons.dart';
 import '../../../shared/widgets/knect_feature_icon.dart';
+import '../../../shared/widgets/knect_bottom_sheet.dart';
+import '../../../shared/widgets/section_header.dart';
+import '../../../shared/widgets/skeleton_box.dart';
+import '../../../shared/widgets/state_views.dart';
 import '../../../core/async/async_value.dart';
 import '../../../core/brand/brand.dart';
 import '../../../core/routing/app_router.dart';
@@ -98,52 +102,64 @@ class HomeScreen extends StatelessWidget {
                   context.read<AnnouncementsCubit>().load(),
                 ]),
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
                   children: [
-                    Row(
-                      children: [
-                        ProfilePhotoAvatar(
-                            name: name,
-                            photoUrl: profile?.profilePhotoUrl,
-                            radius: 22),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                greeting,
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
+                    Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 0),
+                      padding: const EdgeInsets.fromLTRB(16, 20, 8, 32),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primary,
+                        borderRadius: const BorderRadius.vertical(
+                            bottom: Radius.circular(16)),
+                      ),
+                      child: Row(
+                        children: [
+                          ProfilePhotoAvatar(
+                              name: name,
+                              photoUrl: profile?.profilePhotoUrl,
+                              radius: 22),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  greeting,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: theme.colorScheme.onPrimary,
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                name,
-                                key: const Key('home.name'),
-                                style: theme.textTheme.titleLarge?.copyWith(
-                                  fontWeight: FontWeight.w700,
+                                Text(
+                                  name,
+                                  key: const Key('home.name'),
+                                  style: theme.textTheme.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: theme.colorScheme.onPrimary,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                        IconButton(
-                          key: const Key('home.notifications'),
-                          tooltip: 'Notifications',
-                          onPressed: () {
-                            context.read<UnreadCountCubit>().refresh();
-                            context.go(AppRoutes.inbox);
-                          },
-                          icon: Badge(
-                            isLabelVisible: unread > 0,
-                            label: Text(unread > 99 ? '99+' : '$unread'),
-                            child: const Icon(Icons.notifications_none),
+                          IconButton(
+                            key: const Key('home.notifications'),
+                            tooltip: 'Notifications',
+                            color: theme.colorScheme.onPrimary,
+                            onPressed: () {
+                              context.read<UnreadCountCubit>().refresh();
+                              context.go(AppRoutes.inbox);
+                            },
+                            icon: Badge(
+                              isLabelVisible: unread > 0,
+                              label: Text(unread > 99 ? '99+' : '$unread'),
+                              child: const Icon(Icons.notifications_none),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 16),
-                    const _ShiftCard(),
+                    Transform.translate(
+                        offset: const Offset(0, -16),
+                        child: const _ShiftCard()),
                     const SizedBox(height: 16),
                     _AppGrid(apps: apps),
                     const SizedBox(height: 16),
@@ -193,8 +209,15 @@ class _ShiftCard extends StatelessWidget {
                 ],
               ),
             )
-          : const SizedBox(
-              height: 150, child: Center(child: CircularProgressIndicator()));
+          : const Padding(
+              padding: EdgeInsets.all(16),
+              child: Column(children: [
+                SkeletonBox(height: 24),
+                SizedBox(height: 16),
+                SkeletonBox(height: 48),
+                SizedBox(height: 12),
+                SkeletonBox(),
+              ]));
     } else {
       final schedule = today.schedule;
       final tz = schedule.timezone;
@@ -345,8 +368,6 @@ class _App {
   final VoidCallback onTap;
 }
 
-/// A single shortcut cell: a soft-lilac rounded container with a lilac icon and
-/// a label. Uniform treatment — no per-shortcut colours.
 class _AppTile extends StatelessWidget {
   const _AppTile(
       {required this.icon, required this.label, required this.onTap});
@@ -402,16 +423,12 @@ class _AppGrid extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       child: GridView.count(
-        crossAxisCount: MediaQuery.sizeOf(context).width < 360 ||
-                MediaQuery.textScalerOf(context).scale(14) > 18
-            ? 3
-            : 4,
+        crossAxisCount: MediaQuery.textScalerOf(context).scale(14) > 21 ? 3 : 4,
         shrinkWrap: true,
         // Explicit padding; otherwise the grid inherits the status-bar inset.
         padding: const EdgeInsets.symmetric(vertical: 8),
         physics: const NeverScrollableScrollPhysics(),
-        childAspectRatio:
-            MediaQuery.textScalerOf(context).scale(14) > 18 ? 0.72 : 0.9,
+        mainAxisExtent: 100 * MediaQuery.textScalerOf(context).scale(14) / 14,
         children: [
           for (final app in visible)
             KeyedSubtree(
@@ -437,56 +454,31 @@ class _AppGrid extends StatelessWidget {
   }
 
   void _showAllApps(BuildContext context, List<_App> apps) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (sheetContext) {
-        final theme = Theme.of(sheetContext);
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-                  child: Text(
-                    'All apps',
-                    style: theme.textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                ),
-                GridView.count(
-                  crossAxisCount: 4,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  childAspectRatio:
-                      MediaQuery.textScalerOf(context).scale(14) > 18
-                          ? 0.72
-                          : 0.9,
-                  children: [
-                    for (final app in apps)
-                      KeyedSubtree(
-                        key: Key('home.allApps.${app.label}'),
-                        child: _AppTile(
-                          icon: app.icon,
-                          label: app.label,
-                          onTap: () {
-                            Navigator.of(sheetContext).pop();
-                            app.onTap();
-                          },
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ),
+    showKnectBottomSheet<void>(context,
+        title: 'All apps',
+        child: Builder(
+          builder: (sheetContext) => GridView.count(
+            crossAxisCount:
+                MediaQuery.textScalerOf(context).scale(14) > 21 ? 3 : 4,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisExtent:
+                100 * MediaQuery.textScalerOf(context).scale(14) / 14,
+            children: [
+              for (final app in apps)
+                KeyedSubtree(
+                  key: Key('home.allApps.${app.label}'),
+                  child: _AppTile(
+                      icon: app.icon,
+                      label: app.label,
+                      onTap: () {
+                        Navigator.of(sheetContext).pop();
+                        app.onTap();
+                      }),
+                )
+            ],
           ),
-        );
-      },
-    );
+        ));
   }
 }
 
@@ -500,17 +492,26 @@ class _AnnouncementsPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final tz = context.select(
       (AuthCubit auth) => auth.state.user?.organization.timezone,
     );
     final state = context.watch<AnnouncementsCubit>().state;
     final announcements = state.valueOrPrevious;
 
-    // Hide the whole section until we have something to show; errors and empty
-    // states stay quiet on Home (the full list surfaces them).
-    if (announcements == null || announcements.isEmpty) {
-      return const SizedBox.shrink();
+    if (announcements == null) {
+      if (state is AsyncError<List<Announcement>>) {
+        return ErrorView(
+            message: failureMessage(state.failure),
+            onRetry: context.read<AnnouncementsCubit>().load);
+      }
+      return const Padding(
+          padding: EdgeInsets.all(16), child: SkeletonBox(height: 80));
+    }
+    if (announcements.isEmpty) {
+      return const EmptyView(
+          icon: Icons.campaign_outlined,
+          title: 'No announcements',
+          message: 'Company updates will appear here.');
     }
     final latest = announcements.take(3).toList();
 
@@ -521,23 +522,12 @@ class _AnnouncementsPreview extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Announcements',
-                    style: theme.textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                ),
-                TextButton(
-                  key: const Key('home.announcements.viewAll'),
-                  onPressed: () =>
-                      pushPage(context, const AnnouncementsScreen()),
-                  child: const Text('View all'),
-                ),
-              ],
-            ),
+            KeyedSubtree(
+                key: const Key('home.announcements.viewAll'),
+                child: SectionHeader(
+                    title: 'Announcements',
+                    onAction: () =>
+                        pushPage(context, const AnnouncementsScreen()))),
             for (var i = 0; i < latest.length; i++) ...[
               if (i > 0) const Divider(height: 1),
               _PreviewRow(announcement: latest[i], tz: tz),
@@ -649,7 +639,9 @@ class _DirectReports extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 8),
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
                 children: [
                   for (final person in reports.take(shown))
                     Padding(

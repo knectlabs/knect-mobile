@@ -22,12 +22,30 @@ import 'support/fake_auth_repository.dart';
 import 'support/fake_token_storage.dart';
 
 class _Fixtures implements HttpClientAdapter {
+  _Fixtures({this.failSchedule = false, this.emptyAnnouncements = false});
+  final bool failSchedule;
+  final bool emptyAnnouncements;
   @override
   void close({bool force = false}) {}
 
   @override
   Future<ResponseBody> fetch(RequestOptions options,
       Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    if (failSchedule && options.path == '/schedules/me/today') {
+      return ResponseBody.fromString(
+          jsonEncode({
+            'error': {'code': 'UNAVAILABLE', 'message': 'Unavailable'}
+          }),
+          503,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType]
+          });
+    }
+    if (emptyAnnouncements && options.path == '/announcements') {
+      return ResponseBody.fromString('{"data":[]}', 200, headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType]
+      });
+    }
     final Object? value = switch (options.path) {
       '/employees/me' => {
           'id': 'employee-1',
@@ -68,7 +86,10 @@ class _Fixtures implements HttpClientAdapter {
   }
 }
 
-Future<void> _pump(WidgetTester tester, {bool signedIn = true}) async {
+Future<void> _pump(WidgetTester tester,
+    {bool signedIn = true,
+    bool failSchedule = false,
+    bool emptyAnnouncements = false}) async {
   final repository = FakeAuthRepository(stored: signedIn)
     ..user = CurrentUser(
         id: 'manager-1',
@@ -80,7 +101,9 @@ Future<void> _pump(WidgetTester tester, {bool signedIn = true}) async {
   final config = AppConfig.fromEnvironment(
       environmentName: 'development',
       apiBaseUrl: 'http://localhost:3000/api/v1');
-  final dio = Dio()..httpClientAdapter = _Fixtures();
+  final dio = Dio()
+    ..httpClientAdapter = _Fixtures(
+        failSchedule: failSchedule, emptyAnnouncements: emptyAnnouncements);
   await tester.pumpWidget(RepaintBoundary(
       key: const Key('visual.capture'),
       child: KnectApp(
@@ -109,6 +132,23 @@ Future<void> _capture(WidgetTester tester, String name) async {
 }
 
 void main() {
+  testWidgets(
+      'Home schedule failure offers retry and announcements have an empty state',
+      (tester) async {
+    await _pump(tester, failSchedule: true, emptyAnnouncements: true);
+    expect(
+        find.textContaining("Today's schedule could not load"), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(
+        find.textContaining("Today's schedule could not load"), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('No announcements'), 200,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.text('Company updates will appear here.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
   setUpAll(() async {
     for (final pair in [
       ('Roboto', 'KNECT_UI_FONT'),
