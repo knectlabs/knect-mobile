@@ -391,47 +391,97 @@ class _LogRow extends StatelessWidget {
 /* Full log */
 
 class _HistoryCubit extends LoadCubit<List<AttendanceRecord>> {
-  _HistoryCubit(AttendanceRepository repository) : super(repository.history);
+  _HistoryCubit(AttendanceRepository repository, DateTime month)
+      : super(() => repository.history(
+            limit: 100,
+            from: Clock.iso(DateTime(month.year, month.month)),
+            to: Clock.iso(DateTime(month.year, month.month + 1, 0))));
 }
 
-/// Attendance history (last 31 records).
-class AttendanceLogScreen extends StatelessWidget {
+class AttendanceLogScreen extends StatefulWidget {
   const AttendanceLogScreen({super.key});
+  @override
+  State<AttendanceLogScreen> createState() => _AttendanceLogScreenState();
+}
+
+class _AttendanceLogScreenState extends State<AttendanceLogScreen> {
+  late DateTime _month;
+  @override
+  void initState() {
+    super.initState();
+    final timezone =
+        context.read<AuthCubit>().state.user?.organization.timezone;
+    final today = Clock.today(timezone);
+    _month = DateTime(today.year, today.month);
+  }
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => _HistoryCubit(context.read<AttendanceRepository>()),
+      key: ValueKey(_month),
+      create: (context) =>
+          _HistoryCubit(context.read<AttendanceRepository>(), _month),
       child: Builder(
         builder: (context) {
           final cubit = context.watch<_HistoryCubit>();
           return Scaffold(
             appBar: AppBar(title: const Text('Attendance log')),
-            body: RefreshIndicator(
-              onRefresh: cubit.load,
-              child: AsyncView(
-                value: cubit.state,
-                onRetry: cubit.load,
-                builder: (records) => records.isEmpty
-                    ? ListView(
-                        children: const [
-                          EmptyView(
-                            icon: Icons.event_available_outlined,
-                            title: 'No attendance yet',
-                            message: 'Your clock-ins will appear here.',
-                          ),
-                        ],
-                      )
-                    : ListView.separated(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        itemCount: records.length,
-                        separatorBuilder: (_, __) =>
-                            const Divider(height: 1, indent: 16),
-                        itemBuilder: (_, index) =>
-                            _HistoryTile(record: records[index]),
-                      ),
-              ),
-            ),
+            body: Column(children: [
+              Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(children: [
+                    IconButton(
+                        tooltip: 'Previous month',
+                        onPressed: () => setState(() =>
+                            _month = DateTime(_month.year, _month.month - 1)),
+                        icon: const Icon(Icons.chevron_left)),
+                    Expanded(
+                        child: Text(
+                            '${_month.year}-${_month.month.toString().padLeft(2, '0')}',
+                            textAlign: TextAlign.center)),
+                    IconButton(
+                        tooltip: 'Next month',
+                        onPressed: () => setState(() =>
+                            _month = DateTime(_month.year, _month.month + 1)),
+                        icon: const Icon(Icons.chevron_right)),
+                  ])),
+              if (cubit.state.valueOrPrevious case final records?)
+                Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Wrap(spacing: 16, runSpacing: 8, children: [
+                      Text('${records.length} attendance records'),
+                      Text(
+                          '${records.where((r) => r.lateMinutes > 0).length} late'),
+                      Text(
+                          '${Clock.duration(records.fold<int>(0, (sum, r) => sum + (r.workMinutes ?? 0)))} worked'),
+                    ])),
+              Expanded(
+                  child: RefreshIndicator(
+                onRefresh: cubit.load,
+                child: AsyncView(
+                  value: cubit.state,
+                  onRetry: cubit.load,
+                  builder: (records) => records.isEmpty
+                      ? ListView(
+                          children: const [
+                            EmptyView(
+                              icon: Icons.event_available_outlined,
+                              title: 'No attendance yet',
+                              message: 'Your clock-ins will appear here.',
+                            ),
+                          ],
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          itemCount: records.length,
+                          separatorBuilder: (_, __) =>
+                              const Divider(height: 1, indent: 16),
+                          itemBuilder: (_, index) =>
+                              _HistoryTile(record: records[index]),
+                        ),
+                ),
+              )),
+            ]),
           );
         },
       ),
@@ -463,6 +513,13 @@ class _HistoryTile extends StatelessWidget {
       final other => (other, StatusTone.neutral),
     };
     return ListTile(
+      onTap: () => pushPage(
+          context,
+          ClockResultScreen(
+              action: record.clockOutAt == null
+                  ? ClockAction.clockIn
+                  : ClockAction.clockOut,
+              record: record)),
       title: Text(Clock.date(record.date)),
       subtitle: Text(
         '${time(record.clockInAt)} – ${time(record.clockOutAt)}'

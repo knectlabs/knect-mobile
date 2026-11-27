@@ -22,15 +22,29 @@ import 'support/fake_auth_repository.dart';
 import 'support/fake_token_storage.dart';
 
 class _Fixtures implements HttpClientAdapter {
-  _Fixtures({this.failSchedule = false, this.emptyAnnouncements = false});
+  _Fixtures(
+      {this.failSchedule = false,
+      this.emptyAnnouncements = false,
+      this.failRequest = false});
   final bool failSchedule;
   final bool emptyAnnouncements;
+  final bool failRequest;
   @override
   void close({bool force = false}) {}
 
   @override
   Future<ResponseBody> fetch(RequestOptions options,
       Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    if (failRequest &&
+        options.method == 'POST' &&
+        options.path.contains('overtime')) {
+      return ResponseBody.fromString(
+          '{"error":{"code":"OVERTIME_CONFLICT","message":"An overtime request already exists."}}',
+          409,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType]
+          });
+    }
     if (failSchedule && options.path == '/schedules/me/today') {
       return ResponseBody.fromString(
           jsonEncode({
@@ -89,7 +103,8 @@ class _Fixtures implements HttpClientAdapter {
 Future<void> _pump(WidgetTester tester,
     {bool signedIn = true,
     bool failSchedule = false,
-    bool emptyAnnouncements = false}) async {
+    bool emptyAnnouncements = false,
+    bool failRequest = false}) async {
   final repository = FakeAuthRepository(stored: signedIn)
     ..user = CurrentUser(
         id: 'manager-1',
@@ -103,7 +118,9 @@ Future<void> _pump(WidgetTester tester,
       apiBaseUrl: 'http://localhost:3000/api/v1');
   final dio = Dio()
     ..httpClientAdapter = _Fixtures(
-        failSchedule: failSchedule, emptyAnnouncements: emptyAnnouncements);
+        failSchedule: failSchedule,
+        emptyAnnouncements: emptyAnnouncements,
+        failRequest: failRequest);
   await tester.pumpWidget(RepaintBoundary(
       key: const Key('visual.capture'),
       child: KnectApp(
@@ -132,6 +149,71 @@ Future<void> _capture(WidgetTester tester, String name) async {
 }
 
 void main() {
+  for (final fail in [false, true]) {
+    testWidgets('overtime submit handles API failure=$fail', (tester) async {
+      await _pump(tester, failRequest: fail);
+      await tester.tap(find.byKey(const Key('home.app.Overtime')));
+      await tester.pumpAndSettle();
+      for (final label in ['Start', 'End']) {
+        await tester.tap(find
+            .ancestor(
+                of: find.text(label).first, matching: find.byType(InkWell))
+            .first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Use time'));
+        await tester.pumpAndSettle();
+      }
+      await tester.enterText(find.byType(TextField), 'Finish release work');
+      await tester.tap(find.byKey(const Key('request.submit')));
+      await tester.pumpAndSettle();
+      if (fail) {
+        expect(
+            find.text('An overtime request already exists.'), findsOneWidget);
+        expect(find.byKey(const Key('request.submit')), findsOneWidget);
+      } else {
+        expect(find.text('Overtime request submitted for approval.'),
+            findsOneWidget);
+        expect(find.byKey(const Key('home.name')), findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+  testWidgets('request validation and date sheet preserve the form',
+      (tester) async {
+    await _pump(tester);
+    await tester.tap(find.byKey(const Key('home.app.Overtime')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('request.submit')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Choose'), findsWidgets);
+    await tester.tap(find
+        .ancestor(of: find.text('Date').first, matching: find.byType(InkWell))
+        .first);
+    await tester.pumpAndSettle();
+    expect(find.byType(CalendarDatePicker), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('Request overtime'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('attendance history changes month and shows empty history',
+      (tester) async {
+    await _pump(tester);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -220));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('home.app.Attendance Log')));
+    await tester.pumpAndSettle();
+    expect(find.text('No attendance yet'), findsOneWidget);
+    expect(find.text('0 attendance records'), findsOneWidget);
+    await tester.tap(find.byTooltip('Previous month'));
+    await tester.pumpAndSettle();
+    expect(find.text('No attendance yet'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
   testWidgets(
       'Home schedule failure offers retry and announcements have an empty state',
       (tester) async {

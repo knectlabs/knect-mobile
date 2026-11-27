@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart'
+    show CupertinoTimerPicker, CupertinoTimerPickerMode;
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/async/async_value.dart';
@@ -6,6 +8,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/time/format.dart';
 import '../../../core/theme/knect_tokens.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../../shared/widgets/knect_bottom_sheet.dart';
 import '../../auth/application/auth_cubit.dart';
 import '../application/requests_cubit.dart';
 import '../data/requests_repository.dart';
@@ -15,6 +18,29 @@ String? _timezoneOf(BuildContext context) =>
 
 String _hhmm(TimeOfDay time) =>
     '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+
+Future<TimeOfDay?> _pickClockTime(BuildContext context, TimeOfDay initial) {
+  var selected = initial;
+  return showKnectBottomSheet<TimeOfDay>(context,
+      title: 'Choose time',
+      child: Builder(
+        builder: (sheetContext) =>
+            Column(mainAxisSize: MainAxisSize.min, children: [
+          CupertinoTimerPicker(
+              mode: CupertinoTimerPickerMode.hm,
+              initialTimerDuration:
+                  Duration(hours: initial.hour, minutes: initial.minute),
+              onTimerDurationChanged: (value) => selected =
+                  TimeOfDay(hour: value.inHours, minute: value.inMinutes % 60)),
+          const SizedBox(height: 16),
+          SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                  onPressed: () => Navigator.pop(sheetContext, selected),
+                  child: const Text('Use time'))),
+        ]),
+      ));
+}
 
 /// Shared layout: fields, inline error, and a pinned submit button.
 class _RequestForm extends StatefulWidget {
@@ -113,8 +139,7 @@ class _RequestFormState extends State<_RequestForm> {
           ],
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+      bottomNavigationBar: StickyBottomAction(
         child: FilledButton(
           key: const Key('request.submit'),
           onPressed: _busy ? null : _send,
@@ -192,12 +217,23 @@ Future<DateTime?> _pickDate(
   required DateTime first,
   required DateTime last,
 }) =>
-    showDatePicker(
-      context: context,
-      initialDate: initial.isBefore(first) ? first : initial,
-      firstDate: first,
-      lastDate: last,
-    );
+    showKnectBottomSheet<DateTime>(context,
+        title: 'Choose date',
+        child: Builder(
+            builder: (sheetContext) => SizedBox(
+                  height: 320,
+                  child: CalendarDatePicker(
+                    initialDate: initial.isBefore(first)
+                        ? first
+                        : initial.isAfter(last)
+                            ? last
+                            : initial,
+                    firstDate: first,
+                    lastDate: last,
+                    onDateChanged: (date) =>
+                        Navigator.of(sheetContext).pop(date),
+                  ),
+                )));
 
 /* Leave */
 
@@ -374,16 +410,12 @@ class _OvertimeFormScreenState extends State<OvertimeFormScreen> {
   }
 
   Future<void> _pickTime(bool start) async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: (start ? _start : _end) ??
+    final picked = await _pickClockTime(
+      context,
+      (start ? _start : _end) ??
           (start
               ? const TimeOfDay(hour: 17, minute: 0)
               : const TimeOfDay(hour: 19, minute: 0)),
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-        child: child!,
-      ),
     );
     if (picked != null) setState(() => start ? _start = picked : _end = picked);
   }
@@ -485,16 +517,12 @@ class _CorrectionFormScreenState extends State<CorrectionFormScreen> {
   }
 
   Future<void> _pickTime(bool clockIn) async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: (clockIn ? _in : _out) ??
+    final picked = await _pickClockTime(
+      context,
+      (clockIn ? _in : _out) ??
           (clockIn
               ? const TimeOfDay(hour: 8, minute: 0)
               : const TimeOfDay(hour: 17, minute: 0)),
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-        child: child!,
-      ),
     );
     if (picked != null) setState(() => clockIn ? _in = picked : _out = picked);
   }

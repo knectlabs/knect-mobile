@@ -152,10 +152,16 @@ class AttendanceRepository {
     return json == null ? null : AttendanceRecord.fromJson(json);
   }
 
-  Future<List<AttendanceRecord>> history({int limit = 31}) async => dataList(
+  Future<List<AttendanceRecord>> history(
+          {int limit = 31, String? from, String? to}) async =>
+      dataList(
         await _api.dio.get(
           '/attendance/me/history',
-          queryParameters: {'limit': limit},
+          queryParameters: {
+            'limit': limit,
+            if (from != null) 'from': from,
+            if (to != null) 'to': to
+          },
         ),
       ).map(AttendanceRecord.fromJson).toList();
 

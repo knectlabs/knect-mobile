@@ -7,6 +7,7 @@ import '../../../core/time/format.dart';
 import '../../../core/theme/knect_tokens.dart';
 import '../../../shared/widgets/navigation.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../../shared/widgets/knect_bottom_sheet.dart';
 import '../../approvals/presentation/approvals_screen.dart';
 import '../../auth/application/auth_cubit.dart';
 import '../application/requests_cubit.dart';
@@ -40,37 +41,34 @@ class _RequestsScreenState extends State<RequestsScreen> {
   }
 
   Future<void> _new() async {
-    final selected = await showModalBottomSheet<_Kind>(
-      context: context,
-      useSafeArea: true,
-      builder: (sheetContext) => SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: KnectSpacing.lg),
-            child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                      padding: KnectSpacing.page,
-                      child: Text('New request',
-                          style: Theme.of(sheetContext).textTheme.titleLarge)),
-                  for (final item in const [
-                    (_Kind.leave, Icons.beach_access_outlined, 'Leave'),
-                    (_Kind.overtime, Icons.more_time_outlined, 'Overtime'),
-                    (
-                      _Kind.correction,
-                      Icons.edit_calendar_outlined,
-                      'Attendance correction'
-                    )
-                  ])
-                    ListTile(
-                        leading: Icon(item.$2),
-                        title: Text(item.$3),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => Navigator.pop(sheetContext, item.$1)),
-                ]),
-          )),
+    final selected = await showKnectBottomSheet<_Kind>(
+      context,
+      title: 'New request',
+      child: Builder(
+          builder: (sheetContext) => SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: KnectSpacing.lg),
+                child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final item in const [
+                        (_Kind.leave, Icons.beach_access_outlined, 'Leave'),
+                        (_Kind.overtime, Icons.more_time_outlined, 'Overtime'),
+                        (
+                          _Kind.correction,
+                          Icons.edit_calendar_outlined,
+                          'Attendance correction'
+                        )
+                      ])
+                        ListTile(
+                            leading: Icon(item.$2),
+                            title: Text(item.$3),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => Navigator.pop(sheetContext, item.$1)),
+                    ]),
+              ))),
     );
     if (selected == null || !mounted) return;
     setState(() => _kind = selected);
@@ -90,11 +88,12 @@ class _RequestsScreenState extends State<RequestsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Requests')),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: FloatingActionButton.extended(
         key: const Key('requests.new'),
         tooltip: 'New request',
         onPressed: _new,
-        child: const Icon(Icons.add),
+        icon: const Icon(Icons.add),
+        label: const Text('Request'),
       ),
       body: RefreshIndicator(
         onRefresh: context.read<RequestsCubit>().load,
