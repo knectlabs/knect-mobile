@@ -14,6 +14,10 @@ class SectionHeader extends StatelessWidget {
         Expanded(
             child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
         if (onAction != null)
-          TextButton(onPressed: onAction, child: Text(actionLabel)),
+          Flexible(
+              flex: 2,
+              child: TextButton(
+                  onPressed: onAction,
+                  child: Text(actionLabel, textAlign: TextAlign.end))),
       ]);
 }

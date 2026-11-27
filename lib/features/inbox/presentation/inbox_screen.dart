@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../shared/widgets/large_title.dart';
+import '../../../shared/widgets/section_header.dart';
 import '../../../shared/widgets/navigation.dart';
 import '../../approvals/presentation/approvals_screen.dart';
 import '../../auth/application/auth_cubit.dart';
@@ -25,7 +25,9 @@ class InboxScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              LargeTitle('Inbox'),
+              Padding(
+                  padding: EdgeInsets.all(16),
+                  child: SectionHeader(title: 'Inbox')),
               Expanded(child: NotificationsList()),
             ],
           ),
@@ -40,22 +42,25 @@ class InboxScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              LargeTitle(
-                'Inbox',
-                action: IconButton(
-                  tooltip: 'Approval history',
-                  onPressed: () => pushPage(context, const ApprovalsScreen()),
-                  icon: const Icon(Icons.history),
-                ),
-              ),
+              Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: SectionHeader(
+                      title: 'Inbox',
+                      actionLabel: 'Approval history',
+                      onAction: () =>
+                          pushPage(context, const ApprovalsScreen()))),
               ColoredBox(
                 color: Theme.of(context).colorScheme.surfaceContainerLowest,
                 child: TabBar(
                   labelStyle: theme.textTheme.titleSmall
                       ?.copyWith(fontWeight: FontWeight.w600),
                   tabs: const [
-                    Tab(text: 'Notifications'),
-                    Tab(text: 'Need My Approval'),
+                    Tab(
+                        child: Text('Notifications',
+                            textAlign: TextAlign.center, softWrap: true)),
+                    Tab(
+                        child: Text('Need My Approval',
+                            textAlign: TextAlign.center, softWrap: true)),
                   ],
                 ),
               ),

@@ -50,6 +50,7 @@ class _AnnouncementsView extends StatelessWidget {
                   ],
                 )
               : ListView.separated(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
                   itemCount: announcements.length,
                   separatorBuilder: (_, __) =>
                       const Divider(height: 1, indent: 72),
@@ -78,9 +79,8 @@ class AnnouncementTile extends StatelessWidget {
     );
     final author = announcement.authorName;
     final date = Clock.shortDate(Clock.toZone(announcement.displayDate, tz));
-    final subtitle = author != null && author.isNotEmpty
-        ? '$author · $date'
-        : date;
+    final subtitle =
+        author != null && author.isNotEmpty ? '$author · $date' : date;
     return InkWell(
       onTap: () => pushPage(
         context,

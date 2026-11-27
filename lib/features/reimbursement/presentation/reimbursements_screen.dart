@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/knect_bottom_sheet.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/async/async_value.dart';
@@ -142,12 +143,10 @@ String? _tz(BuildContext context) =>
     context.read<AuthCubit>().state.user?.organization.timezone;
 
 Future<void> _showDetail(BuildContext context, ReimbursementClaim claim) {
-  return showModalBottomSheet<void>(
-    context: context,
-    useRootNavigator: true,
-    showDragHandle: true,
-    isScrollControlled: true,
-    builder: (sheetContext) => _ClaimDetail(
+  return showKnectBottomSheet<void>(
+    context,
+    title: 'Claim details',
+    child: _ClaimDetail(
       claim: claim,
       timezone: _tz(context),
       cubit: context.read<ReimbursementsCubit>(),

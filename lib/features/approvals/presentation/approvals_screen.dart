@@ -6,6 +6,7 @@ import '../../../core/async/async_value.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/time/format.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../../shared/widgets/knect_bottom_sheet.dart';
 import '../../auth/application/auth_cubit.dart';
 import '../data/approvals_repository.dart';
 
@@ -112,12 +113,10 @@ class _Inbox extends StatelessWidget {
 
   Future<void> _decide(BuildContext context, Approval approval) async {
     final cubit = context.read<_InboxCubit>();
-    final decided = await showModalBottomSheet<bool>(
-      context: context,
-      useRootNavigator: true,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (_) => _DecisionSheet(
+    final decided = await showKnectBottomSheet<bool>(
+      context,
+      title: 'Review request',
+      child: ApprovalDecisionForm(
         approval: approval,
         repository: context.read<ApprovalsRepository>(),
       ),
@@ -126,17 +125,18 @@ class _Inbox extends StatelessWidget {
   }
 }
 
-class _DecisionSheet extends StatefulWidget {
-  const _DecisionSheet({required this.approval, required this.repository});
+class ApprovalDecisionForm extends StatefulWidget {
+  const ApprovalDecisionForm(
+      {required this.approval, required this.repository, super.key});
 
   final Approval approval;
   final ApprovalsRepository repository;
 
   @override
-  State<_DecisionSheet> createState() => _DecisionSheetState();
+  State<ApprovalDecisionForm> createState() => _DecisionSheetState();
 }
 
-class _DecisionSheetState extends State<_DecisionSheet> {
+class _DecisionSheetState extends State<ApprovalDecisionForm> {
   final _comment = TextEditingController();
   final _minutes = TextEditingController();
   bool? _busyApprove;
@@ -190,10 +190,10 @@ class _DecisionSheetState extends State<_DecisionSheet> {
     final busy = _busyApprove != null;
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        24,
         0,
-        24,
-        16 + MediaQuery.viewInsetsOf(context).bottom,
+        0,
+        0,
+        16,
       ),
       child: SafeArea(
         child: Column(
