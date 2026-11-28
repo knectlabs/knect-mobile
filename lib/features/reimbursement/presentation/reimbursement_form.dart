@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/async/async_value.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/time/format.dart';
+import '../../../shared/widgets/knect_date_picker.dart';
 import '../../../core/theme/knect_tokens.dart';
 import '../../../shared/widgets/knect_bottom_sheet.dart';
 import '../../auth/application/auth_cubit.dart';
@@ -183,12 +184,12 @@ class _ReimbursementFormScreenState extends State<ReimbursementFormScreen> {
                           const SizedBox(height: 14),
                           InkWell(
                             onTap: () async {
-                              final picked = await showDatePicker(
-                                context: context,
-                                initialDate: _date!,
-                                firstDate:
+                              final picked = await showKnectDatePicker(
+                                context,
+                                initial: _date!,
+                                first:
                                     today.subtract(const Duration(days: 365)),
-                                lastDate: today,
+                                last: today,
                               );
                               if (picked != null) {
                                 setState(() => _date = picked);

@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/async/async_value.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/time/format.dart';
+import '../../../shared/widgets/knect_date_picker.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../auth/application/auth_cubit.dart';
 import '../application/goals_cubit.dart';
@@ -111,8 +112,7 @@ class _GoalCard extends StatelessWidget {
                   ),
                 ],
               ),
-              if (goal.description != null &&
-                  goal.description!.isNotEmpty) ...[
+              if (goal.description != null && goal.description!.isNotEmpty) ...[
                 const SizedBox(height: 6),
                 Text(
                   goal.description!,
@@ -151,8 +151,7 @@ class _GoalCard extends StatelessWidget {
 Future<void> _openGoalForm(BuildContext context, {PerformanceGoal? goal}) {
   final cubit = context.read<GoalsCubit>();
   final repository = context.read<PerformanceRepository>();
-  final timezone =
-      context.read<AuthCubit>().state.user?.organization.timezone;
+  final timezone = context.read<AuthCubit>().state.user?.organization.timezone;
   return Navigator.of(context, rootNavigator: true).push<void>(
     MaterialPageRoute(
       builder: (_) => RepositoryProvider.value(
@@ -306,8 +305,8 @@ class _GoalFormScreenState extends State<_GoalFormScreen> {
                   child: TextField(
                     key: const Key('goal.current'),
                     controller: _current,
-                    keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true),
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
                     decoration: const InputDecoration(
                       labelText: 'Current value',
                       prefixIcon: Icon(Icons.trending_up),
@@ -320,8 +319,8 @@ class _GoalFormScreenState extends State<_GoalFormScreen> {
                     key: const Key('goal.target'),
                     controller: _target,
                     enabled: !_isEdit,
-                    keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true),
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
                     decoration: const InputDecoration(
                       labelText: 'Target value',
                       prefixIcon: Icon(Icons.outlined_flag),
@@ -355,11 +354,11 @@ class _GoalFormScreenState extends State<_GoalFormScreen> {
                 label: 'Start date',
                 value: _start,
                 onTap: () async {
-                  final picked = await showDatePicker(
-                    context: context,
-                    initialDate: _start ?? today,
-                    firstDate: today.subtract(const Duration(days: 365)),
-                    lastDate: today.add(const Duration(days: 365)),
+                  final picked = await showKnectDatePicker(
+                    context,
+                    initial: _start ?? today,
+                    first: today.subtract(const Duration(days: 365)),
+                    last: today.add(const Duration(days: 365)),
                   );
                   if (picked != null) {
                     setState(() {
@@ -377,11 +376,11 @@ class _GoalFormScreenState extends State<_GoalFormScreen> {
                 value: _end,
                 onTap: () async {
                   final first = _start ?? today;
-                  final picked = await showDatePicker(
-                    context: context,
-                    initialDate: _end ?? first,
-                    firstDate: first,
-                    lastDate: today.add(const Duration(days: 730)),
+                  final picked = await showKnectDatePicker(
+                    context,
+                    initial: _end ?? first,
+                    first: first,
+                    last: today.add(const Duration(days: 730)),
                   );
                   if (picked != null) setState(() => _end = picked);
                 },

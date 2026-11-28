@@ -9,6 +9,7 @@ import '../../../core/time/format.dart';
 import '../../../core/theme/knect_tokens.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/knect_bottom_sheet.dart';
+import '../../../shared/widgets/knect_date_picker.dart';
 import '../../auth/application/auth_cubit.dart';
 import '../application/requests_cubit.dart';
 import '../data/requests_repository.dart';
@@ -211,30 +212,6 @@ class _ReasonField extends StatelessWidget {
       );
 }
 
-Future<DateTime?> _pickDate(
-  BuildContext context, {
-  required DateTime initial,
-  required DateTime first,
-  required DateTime last,
-}) =>
-    showKnectBottomSheet<DateTime>(context,
-        title: 'Choose date',
-        child: Builder(
-            builder: (sheetContext) => SizedBox(
-                  height: 320,
-                  child: CalendarDatePicker(
-                    initialDate: initial.isBefore(first)
-                        ? first
-                        : initial.isAfter(last)
-                            ? last
-                            : initial,
-                    firstDate: first,
-                    lastDate: last,
-                    onDateChanged: (date) =>
-                        Navigator.of(sheetContext).pop(date),
-                  ),
-                )));
-
 /* Leave */
 
 class LeaveFormScreen extends StatefulWidget {
@@ -333,7 +310,7 @@ class _LeaveFormScreenState extends State<LeaveFormScreen> {
                 icon: Icons.event_outlined,
                 value: _start == null ? null : Clock.date(_start!),
                 onTap: () async {
-                  final picked = await _pickDate(
+                  final picked = await showKnectDatePicker(
                     context,
                     initial: _start ?? today.add(const Duration(days: 1)),
                     first: today.subtract(const Duration(days: 30)),
@@ -354,7 +331,7 @@ class _LeaveFormScreenState extends State<LeaveFormScreen> {
                 onTap: () async {
                   final first =
                       _start ?? today.subtract(const Duration(days: 30));
-                  final picked = await _pickDate(
+                  final picked = await showKnectDatePicker(
                     context,
                     initial: _end ?? first,
                     first: first,
@@ -450,7 +427,7 @@ class _OvertimeFormScreenState extends State<OvertimeFormScreen> {
           icon: Icons.event_outlined,
           value: Clock.date(_date!),
           onTap: () async {
-            final picked = await _pickDate(
+            final picked = await showKnectDatePicker(
               context,
               initial: _date!,
               first: today.subtract(const Duration(days: 31)),
@@ -578,7 +555,7 @@ class _CorrectionFormScreenState extends State<CorrectionFormScreen> {
           icon: Icons.event_outlined,
           value: Clock.date(_date!),
           onTap: () async {
-            final picked = await _pickDate(
+            final picked = await showKnectDatePicker(
               context,
               initial: _date!,
               first: today.subtract(const Duration(days: 31)),
