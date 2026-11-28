@@ -16,7 +16,7 @@ class ClockLocationScreen extends StatefulWidget {
 }
 
 class _ClockLocationScreenState extends State<ClockLocationScreen> {
-  final _map = MapController();
+  final _mapKey = GlobalKey<AttendanceMapState>();
   Position? _position;
   _LocationProblem? _problem;
   bool _locating = false;
@@ -81,26 +81,7 @@ class _ClockLocationScreenState extends State<ClockLocationScreen> {
     if (position != null) _fitCamera();
   }
 
-  void _fitCamera() {
-    final points = [
-      if (_position != null) LatLng(_position!.latitude, _position!.longitude),
-      if (_office != null) LatLng(_office!.latitude, _office!.longitude),
-    ];
-    if (points.isEmpty) return;
-    try {
-      if (points.length == 1 || (_distance ?? 0) < 150) {
-        _map.move(points.first, 17);
-      } else {
-        _map.fitCamera(CameraFit.coordinates(
-          coordinates: points,
-          padding: const EdgeInsets.all(72),
-          maxZoom: 17,
-        ));
-      }
-    } catch (_) {
-      // Map not laid out yet; its initial camera already covers the points.
-    }
-  }
+  void _fitCamera() => _mapKey.currentState?.fitCamera();
 
   Future<void> _next() async {
     if (_submitting) return;
@@ -294,8 +275,8 @@ class _ClockLocationScreenState extends State<ClockLocationScreen> {
                   Positioned(
                     left: 16,
                     right: 16,
-                    // Clear of the map attribution line.
-                    bottom: 64,
+                    // Clear of Google's required logo.
+                    bottom: 40,
                     child: _LocationSummary(
                       position: _position!,
                       distance: _distance,
@@ -319,23 +300,8 @@ class _ClockLocationScreenState extends State<ClockLocationScreen> {
   }
 
   Widget _buildMap(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final office = _office;
     final position = _position;
-    final officePoint =
-        office == null ? null : LatLng(office.latitude, office.longitude);
-    final userPoint =
-        position == null ? null : LatLng(position.latitude, position.longitude);
-    final center = userPoint ?? officePoint;
-    if (center == null) {
-      return ColoredBox(
-        color: colors.surfaceContainerHigh,
-        child: Center(
-          child: Icon(Icons.map_outlined,
-              size: 48, color: colors.onSurfaceVariant),
-        ),
-      );
-    }
     final user = context.read<AuthCubit>().state.user;
     final profile = context.read<ProfileCubit>().state.valueOrPrevious;
     final name = profile?.fullName ?? user?.email ?? '?';
@@ -346,77 +312,15 @@ class _ClockLocationScreenState extends State<ClockLocationScreen> {
         .map((part) => part[0].toUpperCase())
         .join();
 
-    return FlutterMap(
-      mapController: _map,
-      options: MapOptions(
-        initialCenter: center,
-        initialZoom: 17,
-        interactionOptions: const InteractionOptions(
-          flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-        ),
-      ),
-      children: [
-        TileLayer(
-          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-          userAgentPackageName: 'com.knect.mobile',
-        ),
-        if (officePoint != null)
-          CircleLayer(circles: [
-            CircleMarker(
-              point: officePoint,
-              radius: office!.radiusMeters,
-              useRadiusInMeter: true,
-              color: BrandColors.primaryViolet.withValues(alpha: 0.14),
-              borderColor: BrandColors.primaryViolet,
-              borderStrokeWidth: 1.5,
-            ),
-          ]),
-        MarkerLayer(markers: [
-          if (officePoint != null)
-            Marker(
-              point: officePoint,
-              width: 36,
-              height: 36,
-              alignment: Alignment.topCenter,
-              child: const Icon(Icons.location_on,
-                  size: 36, color: BrandColors.deepViolet),
-            ),
-          if (userPoint != null)
-            Marker(
-              point: userPoint,
-              width: 48,
-              height: 48,
-              child: _Avatar(initials: initials),
-            ),
-        ]),
-        const MapAttribution(),
-      ],
-    );
-  }
-}
-
-class _Avatar extends StatelessWidget {
-  const _Avatar({required this.initials});
-
-  final String initials;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: BrandColors.brandGradient,
-        border: Border.all(color: Colors.white, width: 3),
-        boxShadow: const [
-          BoxShadow(color: Colors.black26, blurRadius: 8, offset: Offset(0, 2)),
-        ],
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        initials,
-        style:
-            const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
-      ),
+    return AttendanceMap(
+      key: _mapKey,
+      initials: initials,
+      user: position == null
+          ? null
+          : MapPoint(position.latitude, position.longitude),
+      office:
+          office == null ? null : MapPoint(office.latitude, office.longitude),
+      radiusMeters: office?.radiusMeters,
     );
   }
 }

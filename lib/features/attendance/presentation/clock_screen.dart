@@ -5,9 +5,7 @@ import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:latlong2/latlong.dart' show LatLng;
 
 import '../../../core/async/async_value.dart';
 import '../../../core/brand/brand.dart';
@@ -19,7 +17,7 @@ import '../../../core/theme/knect_tokens.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/knect_bottom_sheet.dart';
 import '../../../shared/widgets/navigation.dart';
-import '../../../shared/widgets/map_attribution.dart';
+import '../../../shared/widgets/attendance_map.dart';
 import '../../auth/application/auth_cubit.dart';
 import '../../profile/presentation/profile_photo_screen.dart';
 import '../../shell/signed_in_scope.dart';

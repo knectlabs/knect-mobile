@@ -16,7 +16,7 @@ Recruitment administration belongs to Admin/API; this mobile app does not provid
 
 ## Stack and structure
 
-Flutter/Dart, Dio, BLoC/Cubit, go_router, flutter_secure_storage, geolocator, camera/image_picker, flutter_map, Firebase Messaging, and flutter_svg.
+Flutter/Dart, Dio, BLoC/Cubit, go_router, flutter_secure_storage, geolocator, camera/image_picker, google_maps_flutter, Firebase Messaging, and flutter_svg.
 
 | Path                                 | Purpose                                           |
 | ------------------------------------ | ------------------------------------------------- |
@@ -88,7 +88,7 @@ flutter build apk --debug --dart-define-from-file=env/development.json
 
 The targeted tests cover priority-screen navigation, request creation, narrow widths/enlarged text, attendance permission/camera error states, profile rendering, and clock-button availability. They do not replace physical-device GPS/camera acceptance. `flutter test` runs the full suite when explicitly needed.
 
-Android currently retains TensorFlow Lite namespace/JVM/toolchain compatibility settings in `android/gradle.properties` and `android/build.gradle.kts`. Camera/Firebase Kotlin plugin warnings are separate from a fatal manifest-merger error. Review these settings when upgrading Flutter/Gradle/plugins.
+Android raises third-party library Java targets to 17 in `android/build.gradle.kts`. Put `MAPS_API_KEY=...` in untracked `android/local.properties` for Google Maps tiles, and an optional release keystore in untracked `android/key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`). Build per-device APKs with `flutter build apk --release --split-per-abi`. Camera/Firebase Kotlin plugin warnings are separate from a fatal manifest-merger error. Review these settings when upgrading Flutter/Gradle/plugins.
 
 Firebase delivery needs the platform Firebase configuration and server credentials; iOS also needs APNs configuration. Inbox persistence remains the source of truth when push is unavailable.
 

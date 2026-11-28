@@ -1,4 +1,4 @@
-﻿# Talenta Mobile behavior audit
+# Talenta Mobile behavior audit
 
 Reviewed 28 November 2026 against official Mekari help articles and Knect mobile/API code. This is a scoped comparison of implemented employee flows, not a claim of complete product parity or completed physical-device UAT.
 
@@ -9,7 +9,7 @@ Reviewed 28 November 2026 against official Mekari help articles and Knect mobile
 | Missing profile photo | Added a direct Add profile photo action from the blocking attendance dialog. Successful upload refreshes schedule readiness. |
 | Photo capture | Previously uploaded immediately after selection. Now shows preview, retake and explicit Save; normalizes EXIF rotation and JPEG format; preserves the selected photo on failure. |
 | Photo rejection | Previously grouped worker/model errors with photo-quality rejection. API now distinguishes no face, multiple faces, unreadable image and service failure. Matching threshold and exactly-one-face rule remain. The reported personal photo has not been inspected, so its specific rejection reason still needs a retry against the updated API. |
-| Map | OpenStreetMap tiles, not Google Maps. Removed optional flutter_map text; retained visible, linked provider attribution in a smaller control. |
+| Map | Google Maps (`google_maps_flutter`), with Google's required logo and legal link only. See 05_DECISIONS.md (2026-11-29). |
 | Policy-dependent steps | Location-only attendance now says Step 1 of 1; selfie/liveness flows remain two steps. |
 | Location result | Fixed clock-in result to read clockInLocationValid instead of always treating the location as inside. |
 | Outside location | Existing BLOCK / ALLOW / ALLOW_WITH_APPROVAL behavior and required notes remain governed by company settings. |

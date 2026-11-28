@@ -13,7 +13,6 @@ import 'package:knect_mobile/features/attendance/data/attendance_repository.dart
 import 'package:knect_mobile/features/employee/data/employee_repository.dart';
 import 'package:knect_mobile/features/profile/presentation/profile_photo_screen.dart';
 import 'package:knect_mobile/features/shell/signed_in_scope.dart';
-import 'package:knect_mobile/shared/widgets/map_attribution.dart';
 import 'support/fake_token_storage.dart';
 
 class _Picker extends ImagePicker {
@@ -90,14 +89,6 @@ void main() {
         prepareProfilePhoto(Uint8List.fromList(img.encodeJpg(photo))))!;
     expect(prepared.width, 48);
     expect(prepared.height, 32);
-  });
-  testWidgets('map keeps provider credit visible without library branding',
-      (tester) async {
-    await tester
-        .pumpWidget(const MaterialApp(home: Scaffold(body: MapAttribution())));
-    expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
-    expect(find.textContaining('flutter_map'), findsNothing);
-    expect(tester.takeException(), isNull);
   });
   testWidgets(
       'photo preview requires Save and failed upload retains preview for retry',
