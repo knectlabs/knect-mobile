@@ -157,12 +157,14 @@ class _RequestAttachmentsFieldState extends State<RequestAttachmentsField> {
   @override
   Widget build(BuildContext context) =>
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SizedBox(height: 8),
         Text(
             'Attachments${draft.loaded ? draft.required ? ' (required)' : ' (optional)' : ''}',
             style: Theme.of(context).textTheme.labelLarge),
-        const SizedBox(height: 4),
+        const SizedBox(height: 8),
         Text('Up to 5 files · $_maxMb MB each',
             style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: 16),
         for (final file in draft.files)
           ListTile(
               contentPadding: EdgeInsets.zero,
@@ -175,9 +177,11 @@ class _RequestAttachmentsFieldState extends State<RequestAttachmentsField> {
                       ? null
                       : () => setState(() => draft.files.remove(file)),
                   icon: const Icon(Icons.close))),
-        if (_error != null)
+        if (_error != null) ...[
           Text(_error!,
               style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          const SizedBox(height: 12),
+        ],
         if (!draft.loaded && _error != null)
           TextButton(onPressed: _loadPolicy, child: const Text('Retry')),
         OutlinedButton.icon(
