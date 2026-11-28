@@ -17,6 +17,7 @@ import 'package:knect_mobile/features/announcements/presentation/announcement_de
 import 'package:knect_mobile/features/auth/application/auth_cubit.dart';
 import 'package:knect_mobile/features/auth/domain/auth_models.dart';
 import 'package:knect_mobile/main.dart';
+import 'package:knect_mobile/shared/widgets/skeleton_box.dart';
 
 import 'support/fake_auth_repository.dart';
 import 'support/fake_token_storage.dart';
@@ -25,10 +26,14 @@ class _Fixtures implements HttpClientAdapter {
   _Fixtures(
       {this.failSchedule = false,
       this.emptyAnnouncements = false,
-      this.failRequest = false});
+      this.failRequest = false,
+      this.attendance,
+      this.delaySchedule = false});
   final bool failSchedule;
   final bool emptyAnnouncements;
   final bool failRequest;
+  final Map<String, Object?>? attendance;
+  final bool delaySchedule;
   @override
   void close({bool force = false}) {}
 
@@ -44,6 +49,9 @@ class _Fixtures implements HttpClientAdapter {
           headers: {
             Headers.contentTypeHeader: [Headers.jsonContentType]
           });
+    }
+    if (delaySchedule && options.path == '/schedules/me/today') {
+      await Future<void>.delayed(const Duration(seconds: 2));
     }
     if (failSchedule && options.path == '/schedules/me/today') {
       return ResponseBody.fromString(
@@ -79,7 +87,7 @@ class _Fixtures implements HttpClientAdapter {
           'faceVerificationRequired': true,
           'faceReferenceReady': true
         },
-      '/attendance/me/today' => null,
+      '/attendance/me/today' => attendance,
       '/notifications/me/unread-count' => {'unread': 0},
       '/announcements' => [
           {
@@ -104,12 +112,16 @@ Future<void> _pump(WidgetTester tester,
     {bool signedIn = true,
     bool failSchedule = false,
     bool emptyAnnouncements = false,
-    bool failRequest = false}) async {
+    bool failRequest = false,
+    UserRole role = UserRole.manager,
+    Map<String, Object?>? attendance,
+    bool delaySchedule = false,
+    bool settle = true}) async {
   final repository = FakeAuthRepository(stored: signedIn)
     ..user = CurrentUser(
         id: 'manager-1',
         email: 'rina.putri@acme.test',
-        role: UserRole.manager,
+        role: role,
         organization: testUser.organization);
   final auth = AuthCubit(repository);
   await auth.restoreSession();
@@ -120,7 +132,9 @@ Future<void> _pump(WidgetTester tester,
     ..httpClientAdapter = _Fixtures(
         failSchedule: failSchedule,
         emptyAnnouncements: emptyAnnouncements,
-        failRequest: failRequest);
+        failRequest: failRequest,
+        attendance: attendance,
+        delaySchedule: delaySchedule);
   await tester.pumpWidget(RepaintBoundary(
       key: const Key('visual.capture'),
       child: KnectApp(
@@ -129,7 +143,7 @@ Future<void> _pump(WidgetTester tester,
               config: config, tokenStorage: FakeTokenStorage(), dio: dio),
           authRepository: repository,
           authCubit: auth)));
-  await tester.pumpAndSettle();
+  if (settle) await tester.pumpAndSettle();
 }
 
 Future<void> _capture(WidgetTester tester, String name) async {
@@ -231,6 +245,74 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+  testWidgets('Home shows skeletons while loading, then content',
+      (tester) async {
+    await _pump(tester, delaySchedule: true, settle: false);
+    await tester.pump();
+    expect(find.byType(SkeletonBox), findsWidgets);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.text('Regular Shift'), findsOneWidget);
+    expect(find.byKey(const Key('home.clockIn')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+  for (final (role, allowed) in [
+    (UserRole.employee, false),
+    (UserRole.manager, true),
+    (UserRole.hr, true),
+  ]) {
+    testWidgets('Home Approvals app for ${role.name} shown=$allowed',
+        (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 1400);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await _pump(tester, role: role);
+      final allApps = find.byKey(const Key('home.app.All Apps'));
+      await tester.ensureVisible(allApps);
+      await tester.tap(allApps);
+      await tester.pumpAndSettle();
+      expect(find.text('All apps'), findsOneWidget);
+      expect(find.byKey(const Key('home.allApps.My Reviews')), findsOneWidget);
+      expect(find.byKey(const Key('home.allApps.Approvals')),
+          allowed ? findsOneWidget : findsNothing);
+      expect(find.byKey(const Key('home.app.Approvals')), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+  for (final (state, clockIn, clockOut, canIn, canOut) in [
+    ('not clocked in', null, null, true, false),
+    ('clocked in', '2026-10-06T02:05:00Z', null, false, true),
+    (
+      'clocked out',
+      '2026-10-06T02:05:00Z',
+      '2026-10-06T10:00:00Z',
+      false,
+      false
+    ),
+  ]) {
+    testWidgets('Home clock buttons when $state', (tester) async {
+      await _pump(tester,
+          attendance: clockIn == null
+              ? null
+              : {
+                  'id': 'attendance-1',
+                  'employee': {'id': 'employee-1'},
+                  'date': '2026-10-06',
+                  'timezone': 'Asia/Jakarta',
+                  'status': 'PRESENT',
+                  'clockInAt': clockIn,
+                  'clockOutAt': clockOut,
+                  'anomalies': <Object>[],
+                });
+      ButtonStyleButton button(String key) =>
+          tester.widget<ButtonStyleButton>(find.byKey(Key(key)));
+      expect(button('home.clockIn').enabled, canIn);
+      expect(button('home.clockOut').enabled, canOut);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
   setUpAll(() async {
     for (final pair in [
       ('Roboto', 'KNECT_UI_FONT'),
