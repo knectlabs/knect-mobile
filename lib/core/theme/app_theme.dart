@@ -79,7 +79,10 @@ abstract final class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(48, 48),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(
+              fontFamily: KnectTypography.fontFamily,
+              fontSize: 16,
+              fontWeight: FontWeight.w600),
           shape: RoundedRectangleBorder(borderRadius: radius),
         ),
       ),

@@ -1,3 +1,4 @@
+import '../../requests/data/request_attachment.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/json.dart';
 
@@ -5,6 +6,11 @@ class Approval {
   Approval.fromJson(Json json)
       : id = json.str('id'),
         targetType = json.str('targetType'),
+        reason = json.objOrNull('summary')?.strOrNull('reason'),
+        attachments = ((json.objOrNull('summary')?['attachments'] as List?) ??
+                [])
+            .map((file) => RequestAttachment.fromJson(Json.from(file as Map)))
+            .toList(),
         status = json.str('status'),
         requesterName = json.obj('requester').str('name'),
         title = json.objOrNull('summary')?.str('title'),
@@ -20,6 +26,8 @@ class Approval {
 
   /// `LEAVE_REQUEST`, `OVERTIME_REQUEST`, or `ATTENDANCE_CORRECTION`.
   final String targetType;
+  final String? reason;
+  final List<RequestAttachment> attachments;
   final String status;
   final String requesterName;
   final String? title;

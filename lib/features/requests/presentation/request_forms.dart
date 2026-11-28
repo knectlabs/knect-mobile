@@ -1,3 +1,4 @@
+import 'request_attachments.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart'
     show CupertinoTimerPicker, CupertinoTimerPickerMode;
@@ -368,6 +369,7 @@ class OvertimeFormScreen extends StatefulWidget {
 
 class _OvertimeFormScreenState extends State<OvertimeFormScreen> {
   final _reason = TextEditingController();
+  final _attachments = AttachmentDraft();
   DateTime? _date;
   TimeOfDay? _start;
   TimeOfDay? _end;
@@ -420,6 +422,7 @@ class _OvertimeFormScreenState extends State<OvertimeFormScreen> {
         startTime: _hhmm(_start!),
         endTime: _hhmm(_end!),
         reason: _reason.text.trim(),
+        attachmentIds: _attachments.ids,
       ),
       fields: [
         _PickerField(
@@ -436,27 +439,30 @@ class _OvertimeFormScreenState extends State<OvertimeFormScreen> {
             if (picked != null) setState(() => _date = picked);
           },
         ),
-        Row(
-          children: [
-            Expanded(
-              child: _PickerField(
+        LayoutBuilder(builder: (context, constraints) {
+          final fields = [
+            _PickerField(
                 label: 'Start',
                 icon: Icons.schedule_outlined,
                 value: _start == null ? null : _hhmm(_start!),
-                onTap: () => _pickTime(true),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _PickerField(
+                onTap: () => _pickTime(true)),
+            _PickerField(
                 label: 'End',
                 icon: Icons.schedule_outlined,
                 value: _end == null ? null : _hhmm(_end!),
-                onTap: () => _pickTime(false),
-              ),
-            ),
-          ],
-        ),
+                onTap: () => _pickTime(false)),
+          ];
+          if (constraints.maxWidth < 300 ||
+              MediaQuery.textScalerOf(context).scale(14) > 17) {
+            return Column(
+                children: [fields[0], const SizedBox(height: 12), fields[1]]);
+          }
+          return Row(children: [
+            Expanded(child: fields[0]),
+            const SizedBox(width: 12),
+            Expanded(child: fields[1])
+          ]);
+        }),
         if (minutes != null)
           Text(
             '${Clock.duration(minutes)} of overtime'
@@ -464,6 +470,7 @@ class _OvertimeFormScreenState extends State<OvertimeFormScreen> {
             style: Theme.of(context).textTheme.bodySmall,
           ),
         _ReasonField(_reason),
+        RequestAttachmentsField(draft: _attachments, kind: 'overtime'),
       ],
     );
   }
@@ -483,6 +490,7 @@ class CorrectionFormScreen extends StatefulWidget {
 
 class _CorrectionFormScreenState extends State<CorrectionFormScreen> {
   final _reason = TextEditingController();
+  final _attachments = AttachmentDraft();
   late DateTime? _date = widget.date;
   TimeOfDay? _in;
   TimeOfDay? _out;
@@ -530,7 +538,7 @@ class _CorrectionFormScreenState extends State<CorrectionFormScreen> {
         if (_reason.text.trim().isEmpty) {
           return 'Explain what happened.';
         }
-        return null;
+        return _attachments.validationError;
       },
       submit: (repository) {
         final overnight = _in != null &&
@@ -541,15 +549,10 @@ class _CorrectionFormScreenState extends State<CorrectionFormScreen> {
           clockInAt: instant(_in),
           clockOutAt: instant(_out, nextDay: overnight),
           reason: _reason.text.trim(),
+          attachmentIds: _attachments.ids,
         );
       },
       fields: [
-        Text(
-          'Use this when you forgot to clock in or out, or a time was recorded wrong.',
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-        ),
         _PickerField(
           label: 'Date',
           icon: Icons.event_outlined,
@@ -579,6 +582,7 @@ class _CorrectionFormScreenState extends State<CorrectionFormScreen> {
           onClear: () => setState(() => _out = null),
         ),
         _ReasonField(_reason),
+        RequestAttachmentsField(draft: _attachments, kind: 'correction'),
       ],
     );
   }

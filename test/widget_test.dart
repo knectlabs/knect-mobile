@@ -34,6 +34,31 @@ Future<FakeAuthRepository> pumpApp(
 }
 
 void main() {
+  for (final width in [320.0, 390.0]) {
+    testWidgets('login remains usable at $width with enlarged text',
+        (tester) async {
+      tester.view.physicalSize = Size(width, 800);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpApp(tester);
+      await tester.enterText(
+          find.byKey(const Key('login.password')), 'example-password');
+      await tester.tap(find.byTooltip('Show password'));
+      await tester.pumpAndSettle();
+      expect(
+          tester
+              .widget<TextField>(find.byKey(const Key('login.password')))
+              .obscureText,
+          isFalse);
+      await tester.ensureVisible(find.byKey(const Key('login.submit')));
+      expect(find.text('Forgot password?'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
   testWidgets('routes signed-out users to sign in', (tester) async {
     await pumpApp(tester);
 

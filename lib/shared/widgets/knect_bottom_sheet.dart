@@ -6,21 +6,30 @@ Future<T?> showKnectBottomSheet<T>(
   required String title,
   required Widget child,
   Widget? action,
+  EdgeInsetsGeometry contentPadding = const EdgeInsets.all(KnectSpacing.lg),
 }) =>
     showModalBottomSheet<T>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) =>
-          KnectBottomSheet(title: title, action: action, child: child),
+      builder: (_) => KnectBottomSheet(
+          title: title,
+          action: action,
+          contentPadding: contentPadding,
+          child: child),
     );
 
 class KnectBottomSheet extends StatelessWidget {
   const KnectBottomSheet(
-      {required this.title, required this.child, this.action, super.key});
+      {required this.title,
+      required this.child,
+      this.action,
+      this.contentPadding = const EdgeInsets.all(KnectSpacing.lg),
+      super.key});
   final String title;
   final Widget child;
   final Widget? action;
+  final EdgeInsetsGeometry contentPadding;
 
   @override
   Widget build(BuildContext context) => SafeArea(
@@ -45,8 +54,7 @@ class KnectBottomSheet extends StatelessWidget {
                   ])),
               Flexible(
                   child: SingleChildScrollView(
-                      padding: const EdgeInsets.all(KnectSpacing.lg),
-                      child: child)),
+                      padding: contentPadding, child: child)),
               if (action != null) StickyBottomAction(child: action!),
             ]),
           ),

@@ -55,118 +55,44 @@ class _LoginViewState extends State<_LoginView> {
 
   @override
   Widget build(BuildContext context) {
-    // The brand band paints edge to edge behind the status bar.
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light.copyWith(
-        statusBarColor: Colors.transparent,
-      ),
+      value: (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+          .copyWith(statusBarColor: Colors.transparent),
       child: Scaffold(
-        body: SingleChildScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              DecoratedBox(
-                decoration: const BoxDecoration(
-                  gradient: BrandColors.brandGradient,
-                ),
-                child: _BrandBand(
-                  screenHeight: MediaQuery.sizeOf(context).height,
-                ),
-              ),
-              // The form sheet overlaps the band so its rounded corners sit
-              // on the brand colour.
-              Transform.translate(
-                offset: const Offset(0, -_overlap),
-                child: const _FormPanel(),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-const double _overlap = 28;
-
-/// Violet identity band: logo, wordmark, and what the app is for.
-class _BrandBand extends StatelessWidget {
-  const _BrandBand({required this.screenHeight});
-
-  /// Taller phones get more room above so the form sits in thumb reach.
-  final double screenHeight;
-
-  bool get compact => screenHeight < 640;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          28,
-          (screenHeight * 0.09).clamp(20, 96),
-          28,
-          24 + _overlap,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Image.asset(
-                    Brand.iconAsset,
-                    width: 44,
-                    height: 44,
-                    semanticLabel: '${Brand.name} logo',
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  Brand.name,
-                  style: text.titleMedium?.copyWith(
-                    color: BrandColors.offWhite,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.2,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Form sheet that overlaps the band with rounded top corners.
-class _FormPanel extends StatelessWidget {
-  const _FormPanel();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
-            child: const Padding(
-              padding: EdgeInsets.fromLTRB(24, 28, 24, 24),
-              child: _LoginForm(),
-            ),
-          ),
-        ),
+        backgroundColor: theme.colorScheme.surface,
+        body: SafeArea(child: LayoutBuilder(builder: (context, constraints) {
+          return SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+            child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(children: [
+                          ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: Image.asset(Brand.iconAsset,
+                                  width: 44,
+                                  height: 44,
+                                  excludeFromSemantics: true)),
+                          const SizedBox(width: 12),
+                          Text(Brand.name,
+                              style: theme.textTheme.headlineSmall
+                                  ?.copyWith(fontWeight: FontWeight.w700)),
+                        ]),
+                        SizedBox(
+                            height:
+                                (constraints.maxHeight * .1).clamp(32.0, 72.0)),
+                        const _LoginForm(),
+                      ]),
+                )),
+          );
+        })),
       ),
     );
   }
@@ -192,15 +118,8 @@ class _LoginForm extends StatelessWidget {
             children: [
               Text(
                 'Sign in to your account',
-                style: theme.textTheme.titleLarge?.copyWith(
+                style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Use the work email registered by your HR team.',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: 20),

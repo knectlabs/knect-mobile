@@ -69,6 +69,10 @@ class _Fixtures implements HttpClientAdapter {
       });
     }
     final Object? value = switch (options.path) {
+      '/organization' => {
+          'correctionAttachmentRequired': false,
+          'overtimeAttachmentRequired': false
+        },
       '/employees/me' => {
           'id': 'employee-1',
           'employeeCode': 'KN-001',

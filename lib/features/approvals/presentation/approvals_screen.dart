@@ -1,3 +1,4 @@
+import '../../requests/presentation/request_attachments.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -214,6 +215,13 @@ class _ApprovalDecisionFormState extends State<ApprovalDecisionForm> {
                 ),
               ),
             const SizedBox(height: 16),
+            if (approval.reason != null) ...[
+              Text('Reason', style: theme.textTheme.labelLarge),
+              const SizedBox(height: 4),
+              Text(approval.reason!),
+              const SizedBox(height: 16),
+            ],
+            RequestAttachmentList(files: approval.attachments),
             if (approval.isOvertime) ...[
               TextField(
                 controller: _minutes,

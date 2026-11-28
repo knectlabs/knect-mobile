@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart';
+import 'request_attachment.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/json.dart';
 
@@ -40,13 +42,17 @@ sealed class EmployeeRequest {
         status = json.str('status'),
         reason = json.strOrNull('reason') ?? '',
         approvalId = json.strOrNull('approvalId'),
-        submittedAt = json.time('submittedAt');
+        submittedAt = json.time('submittedAt'),
+        attachments = ((json['attachments'] as List?) ?? [])
+            .map((file) => RequestAttachment.fromJson(Json.from(file as Map)))
+            .toList();
 
   final String id;
   final String status;
   final String reason;
   final String? approvalId;
   final DateTime submittedAt;
+  final List<RequestAttachment> attachments;
 
   bool get isPending => status == 'PENDING';
 }
@@ -177,12 +183,14 @@ class RequestsRepository {
     required String startTime,
     required String endTime,
     required String reason,
+    List<String> attachmentIds = const [],
   }) =>
       _api.dio.post('/overtime', data: {
         'date': date,
         'startTime': startTime,
         'endTime': endTime,
         'reason': reason,
+        if (attachmentIds.isNotEmpty) 'attachmentIds': attachmentIds,
       });
 
   Future<void> submitCorrection({
@@ -190,6 +198,7 @@ class RequestsRepository {
     DateTime? clockInAt,
     DateTime? clockOutAt,
     required String reason,
+    List<String> attachmentIds = const [],
   }) =>
       _api.dio.post('/attendance-corrections', data: {
         'date': date,
@@ -197,7 +206,25 @@ class RequestsRepository {
         if (clockOutAt != null)
           'clockOutAt': clockOutAt.toUtc().toIso8601String(),
         'reason': reason,
+        if (attachmentIds.isNotEmpty) 'attachmentIds': attachmentIds,
       });
+
+  Future<bool> attachmentRequired(String kind) async {
+    final organization = data(await _api.dio.get('/organization'));
+    return organization['${kind}AttachmentRequired'] == true;
+  }
+
+  Future<RequestAttachment> uploadAttachment(
+          String name, List<int> bytes) async =>
+      RequestAttachment.fromJson(data(await _api.dio.post('/files/attachments',
+          data: FormData.fromMap(
+              {'file': MultipartFile.fromBytes(bytes, filename: name)}))));
+
+  Future<List<int>> downloadAttachment(String id) async {
+    final response = await _api.dio.get<List<int>>('/files/attachments/$id',
+        options: Options(responseType: ResponseType.bytes));
+    return response.data!;
+  }
 
   Future<void> cancel(EmployeeRequest request) {
     final path = switch (request) {

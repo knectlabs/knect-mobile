@@ -1,3 +1,4 @@
+import 'request_attachments.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -430,6 +431,7 @@ class _RequestDetailState extends State<_RequestDetail> {
             Text('Reason', style: theme.textTheme.labelLarge),
             const SizedBox(height: 4),
             Text(request.reason, style: theme.textTheme.bodyMedium),
+            RequestAttachmentList(files: request.attachments),
             const SizedBox(height: 12),
             Text(
               'Submitted ${Clock.date(Clock.toZone(request.submittedAt, _tz(context)))}',
