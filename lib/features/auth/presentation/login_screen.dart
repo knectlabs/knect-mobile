@@ -122,7 +122,7 @@ class _LoginForm extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 32),
               AnimatedSize(
                 duration: const Duration(milliseconds: 180),
                 curve: Curves.easeOut,
@@ -161,7 +161,7 @@ class _LoginForm extends StatelessWidget {
                   prefixIcon: Icon(Icons.mail_outline),
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 24),
               StatefulBuilder(
                 builder: (context, setLocal) => TextField(
                   key: const Key('login.password'),
@@ -190,7 +190,7 @@ class _LoginForm extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 32),
               FilledButton(
                 key: const Key('login.submit'),
                 onPressed: login.submitting ? null : state._submit,
@@ -211,7 +211,7 @@ class _LoginForm extends StatelessWidget {
                       )
                     : const Text('Sign in'),
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 16),
               TextButton(
                   onPressed: login.submitting
                       ? null

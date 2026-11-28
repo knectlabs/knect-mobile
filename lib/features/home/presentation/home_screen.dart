@@ -105,7 +105,7 @@ class HomeScreen extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 24),
                   children: [
                     Container(
-                      padding: const EdgeInsets.fromLTRB(16, 20, 8, 32),
+                      padding: const EdgeInsets.fromLTRB(20, 24, 12, 24),
                       decoration: BoxDecoration(
                         color: theme.colorScheme.primary,
                         borderRadius: const BorderRadius.vertical(
@@ -156,20 +156,18 @@ class HomeScreen extends StatelessWidget {
                         ],
                       ),
                     ),
-                    Transform.translate(
-                        offset: const Offset(0, -16),
-                        child: const Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 12),
-                            child: _ShiftCard())),
-                    Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: _AppGrid(apps: apps)),
-                    const SizedBox(height: 16),
                     const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 12),
+                        padding: EdgeInsets.fromLTRB(20, 24, 20, 24),
+                        child: _ShiftCard()),
+                    Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: _AppGrid(apps: apps)),
+                    const SizedBox(height: 24),
+                    const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 20),
                         child: _AnnouncementsPreview()),
                     Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
                         child: _DirectReports(myEmployeeId: profile?.id)),
                   ],
                 ),
@@ -244,7 +242,7 @@ class _ShiftCard extends StatelessWidget {
                   : 'You have not clocked in yet';
 
       body = Padding(
-        padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+        padding: const EdgeInsets.all(20),
         child: Column(
           children: [
             if (!schedule.scheduled) ...[
@@ -281,7 +279,7 @@ class _ShiftCard extends StatelessWidget {
                     ),
                 ],
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 12),
               Text.rich(
                 TextSpan(
                   text: '${Clock.hm(schedule.startsAt!, tz)} - '
@@ -296,7 +294,7 @@ class _ShiftCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 24),
               _ClockButtons(next: next.action),
               const SizedBox(height: 12),
               Text(status,
@@ -432,9 +430,9 @@ class _AppGrid extends StatelessWidget {
         crossAxisCount: MediaQuery.textScalerOf(context).scale(14) > 21 ? 3 : 4,
         shrinkWrap: true,
         // Explicit padding; otherwise the grid inherits the status-bar inset.
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
         physics: const NeverScrollableScrollPhysics(),
-        mainAxisExtent: 100 * MediaQuery.textScalerOf(context).scale(14) / 14,
+        mainAxisExtent: 112 * MediaQuery.textScalerOf(context).scale(14) / 14,
         children: [
           for (final app in visible)
             KeyedSubtree(
@@ -524,7 +522,7 @@ class _AnnouncementsPreview extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+        padding: const EdgeInsets.fromLTRB(20, 16, 12, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -619,7 +617,7 @@ class _DirectReports extends StatelessWidget {
     final theme = Theme.of(context);
     const shown = 5;
     return Padding(
-      padding: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.only(top: 24),
       child: Card(
         margin: EdgeInsets.zero,
         child: Padding(

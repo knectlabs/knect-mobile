@@ -6,7 +6,7 @@ Future<T?> showKnectBottomSheet<T>(
   required String title,
   required Widget child,
   Widget? action,
-  EdgeInsetsGeometry contentPadding = const EdgeInsets.all(KnectSpacing.lg),
+  EdgeInsetsGeometry contentPadding = const EdgeInsets.all(KnectSpacing.xl),
 }) =>
     showModalBottomSheet<T>(
       context: context,
@@ -24,7 +24,7 @@ class KnectBottomSheet extends StatelessWidget {
       {required this.title,
       required this.child,
       this.action,
-      this.contentPadding = const EdgeInsets.all(KnectSpacing.lg),
+      this.contentPadding = const EdgeInsets.all(KnectSpacing.xl),
       super.key});
   final String title;
   final Widget child;
@@ -42,7 +42,7 @@ class KnectBottomSheet extends StatelessWidget {
                 maxHeight: MediaQuery.sizeOf(context).height * .85),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Padding(
-                  padding: const EdgeInsets.only(left: 16, right: 4),
+                  padding: const EdgeInsets.fromLTRB(20, 8, 8, 8),
                   child: Row(children: [
                     Expanded(
                         child: Text(title,
@@ -70,7 +70,7 @@ class StickyBottomAction extends StatelessWidget {
       top: false,
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(KnectSpacing.lg),
+        padding: const EdgeInsets.all(KnectSpacing.xl),
         decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surfaceContainerLowest,
             border: Border(

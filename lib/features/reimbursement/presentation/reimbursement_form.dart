@@ -142,12 +142,12 @@ class _ReimbursementFormScreenState extends State<ReimbursementFormScreen> {
       body: AbsorbPointer(
         absorbing: _busy,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          padding: KnectSpacing.page,
           children: [
             Card(
                 margin: EdgeInsets.zero,
                 child: Padding(
-                    padding: KnectSpacing.page,
+                    padding: KnectSpacing.card,
                     child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -169,7 +169,7 @@ class _ReimbursementFormScreenState extends State<ReimbursementFormScreen> {
                             onChanged: (value) =>
                                 setState(() => _category = value),
                           ),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: KnectSpacing.fieldGap),
                           TextField(
                             key: const Key('reimbursement.amount'),
                             controller: _amount,
@@ -181,7 +181,7 @@ class _ReimbursementFormScreenState extends State<ReimbursementFormScreen> {
                               prefixText: 'Rp ',
                             ),
                           ),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: KnectSpacing.fieldGap),
                           InkWell(
                             onTap: () async {
                               final picked = await showKnectDatePicker(
@@ -204,7 +204,7 @@ class _ReimbursementFormScreenState extends State<ReimbursementFormScreen> {
                               child: Text(Clock.date(_date!)),
                             ),
                           ),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: KnectSpacing.fieldGap),
                           TextField(
                             key: const Key('reimbursement.description'),
                             controller: _description,
@@ -238,7 +238,7 @@ class _ReimbursementFormScreenState extends State<ReimbursementFormScreen> {
                           ),
                         ]))),
             if (_error != null) ...[
-              const SizedBox(height: 14),
+              const SizedBox(height: KnectSpacing.fieldGap),
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(

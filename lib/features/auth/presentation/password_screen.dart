@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/knect_tokens.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/routing/app_router.dart';
@@ -77,7 +78,7 @@ class _PasswordFormState extends State<_PasswordForm> {
                             : context.read<AuthCubit>().signOut,
                         child: const Text('Sign out'))
                 ]),
-            body: ListView(padding: const EdgeInsets.all(16), children: [
+            body: ListView(padding: KnectSpacing.page, children: [
               if (state.complete && widget.resetRequest) ...[
                 const SizedBox(height: 24),
                 Text('Check your email',
@@ -118,7 +119,7 @@ class _PasswordFormState extends State<_PasswordForm> {
                                 autofillHints: const [AutofillHints.password],
                                 decoration: const InputDecoration(
                                     labelText: 'Current password')),
-                            const SizedBox(height: 16),
+                            const SizedBox(height: KnectSpacing.fieldGap),
                             TextField(
                                 key: const Key('password.new'),
                                 controller: _password,
@@ -132,7 +133,7 @@ class _PasswordFormState extends State<_PasswordForm> {
                                     helperText:
                                         'At least 10 characters, with letters and numbers.',
                                     helperMaxLines: 2)),
-                            const SizedBox(height: 16),
+                            const SizedBox(height: KnectSpacing.fieldGap),
                             TextField(
                                 key: const Key('password.confirmation'),
                                 controller: _confirmation,

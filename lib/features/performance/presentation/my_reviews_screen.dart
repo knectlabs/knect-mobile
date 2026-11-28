@@ -1,3 +1,4 @@
+import '../../../core/theme/knect_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -17,8 +18,7 @@ class MyReviewsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) =>
-          ReviewsCubit(context.read<PerformanceRepository>()),
+      create: (context) => ReviewsCubit(context.read<PerformanceRepository>()),
       child: const _MyReviewsView(),
     );
   }
@@ -36,7 +36,7 @@ class _MyReviewsView extends StatelessWidget {
       body: RefreshIndicator(
         onRefresh: load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          padding: KnectSpacing.page,
           children: [
             AsyncView<MyReviews>(
               value: state,
@@ -248,7 +248,7 @@ class _ReviewReadOnly extends StatelessWidget {
     final theme = Theme.of(context);
     final rating = ratingLabel(review.overallRating);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+      padding: KnectSpacing.page,
       children: [
         Text(
           review.cycleName,
@@ -272,7 +272,9 @@ class _ReviewReadOnly extends StatelessWidget {
                 const Icon(Icons.star_outline),
                 const SizedBox(width: 10),
                 Text(
-                  rating == null ? 'No overall rating' : 'Overall rating $rating',
+                  rating == null
+                      ? 'No overall rating'
+                      : 'Overall rating $rating',
                   style: theme.textTheme.titleMedium,
                 ),
               ],
@@ -299,8 +301,7 @@ class _ReviewReadOnly extends StatelessWidget {
                       Text('Rating ${ratingLabel(answer.rating)}',
                           style: theme.textTheme.bodyMedium),
                     ],
-                    if (answer.answer != null &&
-                        answer.answer!.isNotEmpty) ...[
+                    if (answer.answer != null && answer.answer!.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Text(answer.answer!, style: theme.textTheme.bodyMedium),
                     ],
@@ -407,7 +408,7 @@ class _ReviewFormState extends State<_ReviewForm> {
           child: AbsorbPointer(
             absorbing: _busy,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+              padding: KnectSpacing.page,
               children: [
                 Text(
                   review.cycleName,
@@ -431,8 +432,8 @@ class _ReviewFormState extends State<_ReviewForm> {
                   TextField(
                     key: Key('review.rating.${answer.questionKey}'),
                     controller: _ratings[answer.questionKey],
-                    keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true),
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
                     decoration: const InputDecoration(
                       labelText: 'Rating',
                       prefixIcon: Icon(Icons.star_outline),

@@ -1,3 +1,4 @@
+import '../../../core/theme/knect_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -57,7 +58,7 @@ class PayslipContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+      padding: KnectSpacing.page,
       children: [
         Text(periodName, style: theme.textTheme.titleLarge),
         const SizedBox(height: 4),

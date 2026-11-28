@@ -87,7 +87,7 @@ class AnnouncementTile extends StatelessWidget {
         AnnouncementDetailScreen(announcement: announcement),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 14, 16, 14),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

@@ -245,6 +245,7 @@ void main() {
         find.textContaining("Today's schedule could not load"), findsOneWidget);
     await tester.scrollUntilVisible(find.text('No announcements'), 200,
         scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     expect(find.text('Company updates will appear here.'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
@@ -347,6 +348,15 @@ void main() {
           Brightness.light);
       expect(tester.takeException(), isNull);
       await _capture(tester, 'home-$width');
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('home.app.Live Attendance')));
+      await tester.pumpAndSettle();
+      expect(find.text('Live Attendance'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await _capture(tester, 'live-attendance-$width');
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Inbox'));
       await tester.pumpAndSettle();
       expect(find.text('Need My Approval'), findsOneWidget);
@@ -475,6 +485,10 @@ void main() {
   });
 
   testWidgets('sign in follows the device dark mode', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
     await _pump(tester, signedIn: false);

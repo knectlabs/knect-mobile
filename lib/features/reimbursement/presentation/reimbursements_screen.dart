@@ -70,7 +70,7 @@ class _ReimbursementsView extends StatelessWidget {
       body: RefreshIndicator(
         onRefresh: load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 96),
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 96),
           children: [
             AsyncView<List<ReimbursementClaim>>(
               value: state,

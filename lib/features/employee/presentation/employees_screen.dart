@@ -53,7 +53,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
             ),
             if (_searching)
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
                 child: TextField(
                   controller: _search,
                   autofocus: true,
@@ -120,7 +120,7 @@ class _DirectoryList extends StatelessWidget {
       rows.add(
         away.isEmpty
             ? Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
                 child: Text(
                   'Everyone is working today.',
                   style: theme.textTheme.bodyMedium?.copyWith(
@@ -208,7 +208,7 @@ class _PersonTile extends StatelessWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 10, 8, 10),
+      padding: const EdgeInsets.fromLTRB(20, 16, 12, 16),
       child: Row(
         children: [
           ProfilePhotoAvatar(

@@ -14,7 +14,7 @@ class LargeTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 8, 12),
+      padding: const EdgeInsets.fromLTRB(20, 24, 12, 20),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [

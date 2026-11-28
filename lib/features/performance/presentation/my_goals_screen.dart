@@ -1,3 +1,4 @@
+import '../../../core/theme/knect_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -271,7 +272,7 @@ class _GoalFormScreenState extends State<_GoalFormScreen> {
       body: AbsorbPointer(
         absorbing: _busy,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          padding: KnectSpacing.page,
           children: [
             TextField(
               key: const Key('goal.title'),

@@ -113,21 +113,9 @@ class _RequestFormState extends State<_RequestForm> {
       body: AbsorbPointer(
         absorbing: _busy,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(KnectSpacing.xl, KnectSpacing.sm,
+          padding: const EdgeInsets.fromLTRB(KnectSpacing.xl, KnectSpacing.xxl,
               KnectSpacing.xl, KnectSpacing.xxl),
           children: [
-            Card(
-                margin: EdgeInsets.zero,
-                child: Padding(
-                    padding: KnectSpacing.page,
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final field in widget.fields) ...[
-                            field,
-                            const SizedBox(height: KnectSpacing.lg)
-                          ],
-                        ]))),
             if (_error != null)
               Container(
                 padding: const EdgeInsets.all(14),
@@ -138,6 +126,19 @@ class _RequestFormState extends State<_RequestForm> {
                 child: Text(_error!,
                     style: TextStyle(color: colors.onErrorContainer)),
               ),
+            if (_error != null) const SizedBox(height: KnectSpacing.xl),
+            Card(
+                margin: EdgeInsets.zero,
+                child: Padding(
+                    padding: KnectSpacing.card,
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final field in widget.fields) ...[
+                            field,
+                            const SizedBox(height: KnectSpacing.fieldGap)
+                          ],
+                        ]))),
           ],
         ),
       ),

@@ -107,7 +107,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               if (profile != null) ...[
                 const _SectionTitle('My Info'),
                 Card(
-                    margin: const EdgeInsets.symmetric(horizontal: 12),
+                    margin: const EdgeInsets.symmetric(horizontal: 20),
                     clipBehavior: Clip.antiAlias,
                     child: Column(children: [
                       MenuTile(
@@ -180,7 +180,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ],
               const _SectionTitle('Settings'),
               Card(
-                  margin: const EdgeInsets.symmetric(horizontal: 12),
+                  margin: const EdgeInsets.symmetric(horizontal: 20),
                   clipBehavior: Clip.antiAlias,
                   child: Column(children: [
                     MenuTile(
@@ -276,7 +276,7 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 4),
+        padding: const EdgeInsets.fromLTRB(20, 32, 20, 12),
         child: Text(
           title,
           style: Theme.of(context)

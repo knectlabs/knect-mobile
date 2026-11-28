@@ -1,3 +1,4 @@
+import '../../../core/theme/knect_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -35,7 +36,7 @@ class _PayslipsView extends StatelessWidget {
       body: RefreshIndicator(
         onRefresh: load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          padding: KnectSpacing.page,
           children: [
             AsyncView<List<PayslipSummary>>(
               value: state,

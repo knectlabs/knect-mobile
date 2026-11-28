@@ -100,7 +100,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
         onRefresh: context.read<RequestsCubit>().load,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(
-              KnectSpacing.xl, KnectSpacing.sm, KnectSpacing.xl, 96),
+              KnectSpacing.xl, KnectSpacing.xxl, KnectSpacing.xl, 96),
           children: [
             if (canApprove(role)) ...[
               Card(

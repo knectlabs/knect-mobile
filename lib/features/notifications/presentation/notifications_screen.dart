@@ -148,7 +148,7 @@ class _NotificationTile extends StatelessWidget {
     return InkWell(
       onTap: () => onOpen(notification),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 14, 12, 14),
+        padding: const EdgeInsets.fromLTRB(20, 20, 12, 20),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

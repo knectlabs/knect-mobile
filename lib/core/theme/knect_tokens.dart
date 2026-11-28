@@ -29,7 +29,9 @@ abstract final class KnectSpacing {
   static const xl = 20.0;
   static const xxl = 24.0;
   static const section = 32.0;
-  static const page = EdgeInsets.all(lg);
+  static const page = EdgeInsets.fromLTRB(xl, xxl, xl, section);
+  static const card = EdgeInsets.all(xl);
+  static const fieldGap = xl;
 }
 
 abstract final class KnectRadius {
