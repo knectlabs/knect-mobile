@@ -1,5 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:knect_mobile/features/auth/application/auth_cubit.dart';
+import 'package:knect_mobile/features/employee/data/employee_repository.dart';
+import 'package:knect_mobile/features/shell/signed_in_scope.dart';
+
+import 'support/fake_auth_repository.dart';
 import 'package:knect_mobile/core/theme/app_theme.dart';
 import 'package:knect_mobile/features/attendance/data/attendance_repository.dart';
 import 'package:knect_mobile/features/attendance/presentation/clock_screen.dart';
@@ -72,4 +79,216 @@ void main() {
     expect(find.text('View attendance log'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  group('clock location flow with a fake repository', () {
+    late _FakeAttendanceRepository repository;
+    late _FakeGeolocator geolocator;
+
+    setUp(() {
+      repository = _FakeAttendanceRepository();
+      geolocator = _FakeGeolocator();
+      GeolocatorPlatform.instance = geolocator;
+    });
+
+    Future<void> openFlow(WidgetTester tester, TodaySchedule schedule,
+        {List<Object?>? results}) async {
+      await tester.pumpWidget(MultiRepositoryProvider(
+        providers: [
+          RepositoryProvider<AttendanceRepository>.value(value: repository),
+        ],
+        child: MultiBlocProvider(
+          providers: [
+            BlocProvider(create: (_) => AuthCubit(FakeAuthRepository())),
+            BlocProvider(
+                create: (_) => ProfileCubit(_FakeEmployeeRepository())),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: TextButton(
+                    onPressed: () async {
+                      final done = await Navigator.of(context).push<bool>(
+                          MaterialPageRoute(
+                              builder: (_) => ClockLocationScreen(
+                                  action: ClockAction.clockIn,
+                                  schedule: schedule)));
+                      results?.add(done);
+                    },
+                    child: const Text('Open clock'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ));
+      await tester.tap(find.text('Open clock'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('permission denied shows the location prompt and blocks Next',
+        (tester) async {
+      geolocator.permission = LocationPermission.denied;
+      await openFlow(tester, _schedule());
+
+      expect(
+          find.text(
+              'Knect needs your location to confirm you are at the office.'),
+          findsOneWidget);
+      expect(find.text('Allow location'), findsOneWidget);
+      expect(
+          tester
+              .widget<FilledButton>(find.byKey(const Key('clock.next')))
+              .onPressed,
+          isNull);
+      expect(repository.clockCalls, 0);
+    });
+
+    testWidgets('selfie required without a face reference stops before submit',
+        (tester) async {
+      await openFlow(tester,
+          _schedule(faceVerificationRequired: true, faceReferenceReady: false));
+
+      await tester.tap(find.byKey(const Key('clock.next')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Profile photo required'), findsOneWidget);
+      expect(repository.clockCalls, 0);
+      expect(repository.uploadCalls, 0);
+    });
+
+    testWidgets('selfie required with a face reference continues to selfie',
+        (tester) async {
+      await openFlow(tester,
+          _schedule(faceVerificationRequired: true, faceReferenceReady: true));
+
+      await tester.tap(find.byKey(const Key('clock.next')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Continue to selfie'), findsOneWidget);
+      expect(find.text('Submit attendance'), findsNothing);
+      expect(repository.clockCalls, 0);
+    });
+
+    testWidgets('pending submission shows the approval dialog and closes flow',
+        (tester) async {
+      repository.submission = ClockSubmission.fromJson({'status': 'PENDING'});
+      final results = <Object?>[];
+      await openFlow(tester, _schedule(), results: results);
+
+      await tester.tap(find.byKey(const Key('clock.next')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('clock.confirm')));
+      await tester.pumpAndSettle();
+
+      expect(repository.clockCalls, 1);
+      expect(find.text('Attendance pending approval'), findsOneWidget);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(results, [true]);
+      expect(find.byType(ClockLocationScreen), findsNothing);
+    });
+
+    testWidgets('successful submission opens the result screen',
+        (tester) async {
+      repository.submission = ClockSubmission.fromJson({
+        'id': 'record',
+        'employee': {'id': 'employee'},
+        'date': '2026-11-27',
+        'timezone': 'Asia/Jakarta',
+        'status': 'PRESENT',
+        'clockInAt': '2026-11-27T01:00:00Z',
+        'anomalies': []
+      });
+      await openFlow(tester, _schedule());
+
+      await tester.tap(find.byKey(const Key('clock.next')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('clock.confirm')));
+      await tester.pumpAndSettle();
+
+      expect(repository.clockCalls, 1);
+      expect(find.text('You are clocked in'), findsOneWidget);
+    });
+  });
+}
+
+TodaySchedule _schedule({
+  bool faceVerificationRequired = false,
+  bool faceReferenceReady = false,
+}) =>
+    TodaySchedule.fromJson({
+      'date': '2026-11-27',
+      'timezone': 'Asia/Jakarta',
+      'status': 'SCHEDULED',
+      'outsideLocationAttendancePolicy': 'ALLOW_WITH_APPROVAL',
+      'faceVerificationRequired': faceVerificationRequired,
+      'faceReferenceReady': faceReferenceReady,
+      'office': {
+        'name': 'Office',
+        'latitude': -6.2,
+        'longitude': 106.8,
+        'radiusMeters': 100
+      },
+    });
+
+class _FakeAttendanceRepository implements AttendanceRepository {
+  ClockSubmission? submission;
+  int clockCalls = 0;
+  int uploadCalls = 0;
+
+  @override
+  Future<ClockSubmission> clock(ClockAction action, ClockPosition position,
+      {String? selfieUrl, String? note}) async {
+    clockCalls++;
+    return submission!;
+  }
+
+  @override
+  Future<String> uploadImage(String path) async {
+    uploadCalls++;
+    return 'https://files.test/selfie.jpg';
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeEmployeeRepository implements EmployeeRepository {
+  @override
+  Future<EmployeeProfile?> me() async => null;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeGeolocator extends GeolocatorPlatform {
+  LocationPermission permission = LocationPermission.whileInUse;
+
+  @override
+  Future<bool> isLocationServiceEnabled() async => true;
+
+  @override
+  Future<LocationPermission> checkPermission() async => permission;
+
+  @override
+  Future<LocationPermission> requestPermission() async => permission;
+
+  @override
+  Future<Position> getCurrentPosition(
+          {LocationSettings? locationSettings}) async =>
+      Position(
+        latitude: -6.2,
+        longitude: 106.8,
+        timestamp: DateTime.utc(2026, 11, 27, 1),
+        accuracy: 10,
+        altitude: 0,
+        altitudeAccuracy: 0,
+        heading: 0,
+        headingAccuracy: 0,
+        speed: 0,
+        speedAccuracy: 0,
+      );
 }
