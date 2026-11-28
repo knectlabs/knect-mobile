@@ -19,6 +19,16 @@ Per-screen measurements (header heights, padding, radius, button and text sizes,
 
 ## Current screens
 
+Task 14: organizations can require a two-gesture face check before the attendance
+selfie. The camera page shows one instruction, progress, time remaining and retry.
+Camera permission and frame-processing errors are actionable; pause/resume starts
+a fresh challenge. Android YUV420 planes are packed into NV21 with their strides;
+iOS uses BGRA8888. Streams stop and finish their pending frame before takePicture
+or disposal. Exactly one detected face is accepted. Pure evaluator and widget tests
+cover gesture ordering, timeouts, denied camera, retry, upload and proof submission.
+This is device-reported liveness, not provider-verified anti-spoofing. Native camera
+acceptance remains unverified when no Android/iOS emulator or device is connected.
+
 Tasks 8–12 (2026-11-27): Home uses a full-width Knect header, overlapping shift
 card and four-column app grid; All Apps opens the shared sheet. Live Attendance
 keeps the map/location policy flow and opens a confirmation sheet before selfie

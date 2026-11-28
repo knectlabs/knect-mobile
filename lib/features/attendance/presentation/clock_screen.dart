@@ -21,10 +21,13 @@ import '../../../shared/widgets/navigation.dart';
 import '../../auth/application/auth_cubit.dart';
 import '../../shell/signed_in_scope.dart';
 import '../data/attendance_repository.dart';
+import '../data/liveness_camera.dart';
+import '../domain/liveness.dart';
 import 'attendance_screen.dart';
 
 part 'clock_location_screen.dart';
 part 'clock_selfie_screen.dart';
+part 'clock_liveness_screen.dart';
 part 'clock_result_screen.dart';
 
 /// Opens the clock flow and refreshes today's status when it completes.

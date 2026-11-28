@@ -163,13 +163,26 @@ class _ClockLocationScreenState extends State<ClockLocationScreen> {
                   builder: (sheetContext) => FilledButton(
                       key: const Key('clock.confirm'),
                       onPressed: () => Navigator.pop(sheetContext, true),
-                      child: Text(widget.schedule.faceVerificationRequired
-                          ? 'Continue to selfie'
-                          : 'Submit attendance'))),
+                      child: Text(widget.schedule.livenessRequired
+                          ? 'Continue to liveness check'
+                          : widget.schedule.faceVerificationRequired
+                              ? 'Continue to selfie'
+                              : 'Submit attendance'))),
             ]));
     if (!mounted || confirmed != true) return;
     ClockSubmission? submission;
-    if (!widget.schedule.faceVerificationRequired) {
+    if (widget.schedule.livenessRequired) {
+      submission = await navigator.push<ClockSubmission>(
+        MaterialPageRoute(
+          builder: (_) => ClockLivenessScreen(
+            action: widget.action,
+            schedule: widget.schedule,
+            position: _position!,
+            outsideNote: note,
+          ),
+        ),
+      );
+    } else if (!widget.schedule.faceVerificationRequired) {
       setState(() => _submitting = true);
       try {
         final position = _position!;

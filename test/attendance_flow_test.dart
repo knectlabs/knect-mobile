@@ -241,7 +241,7 @@ class _FakeAttendanceRepository implements AttendanceRepository {
 
   @override
   Future<ClockSubmission> clock(ClockAction action, ClockPosition position,
-      {String? selfieUrl, String? note}) async {
+      {String? selfieUrl, String? note, LivenessProof? liveness}) async {
     clockCalls++;
     return submission!;
   }
