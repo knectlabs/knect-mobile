@@ -133,10 +133,10 @@ class ApprovalDecisionForm extends StatefulWidget {
   final ApprovalsRepository repository;
 
   @override
-  State<ApprovalDecisionForm> createState() => _DecisionSheetState();
+  State<ApprovalDecisionForm> createState() => _ApprovalDecisionFormState();
 }
 
-class _DecisionSheetState extends State<ApprovalDecisionForm> {
+class _ApprovalDecisionFormState extends State<ApprovalDecisionForm> {
   final _comment = TextEditingController();
   final _minutes = TextEditingController();
   bool? _busyApprove;
