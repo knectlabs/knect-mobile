@@ -421,7 +421,7 @@ class _OvertimeFormScreenState extends State<OvertimeFormScreen> {
         if (_reason.text.trim().isEmpty) {
           return 'Add a reason.';
         }
-        return null;
+        return _attachments.validationError;
       },
       submit: (repository) => repository.submitOvertime(
         date: Clock.iso(_date!),
