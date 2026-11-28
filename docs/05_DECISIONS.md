@@ -256,3 +256,15 @@ At user direction, New request moves from the AppBar to the standard bottom-righ
 ## Talenta-aligned mobile layout (2026-11-27)
 
 At the user's direction, the employee mobile app follows Talenta Mobile closely in layout, flow order, sizes, spacing, and component style (headers, cards, bottom sheets, form fields, buttons, status chips). Knect keeps its own SVG icons (`assets/icons/`), logo (`assets/brand/`), Roboto font (`KnectTypography`), and violet palette (`lib/core/brand/brand.dart`); light/dark still follows the system. Mekari images, icons, illustrations, and logos are not copied into any repository. This narrows the "inspiration only / not a pixel-perfect clone" guidance for mobile layout, but not for brand identity. Scope is the existing screens only; Talenta features Knect lacks (breaks, overtime summary, bulk approval, Files, warning letters, Tasks) stay in the backlog. Admin web keeps its current style and gains only functional pages for new features. Reference screenshots and measurements are kept locally in the git-ignored `kerjancok-mobile/.agents/talenta-ref/` and are never committed.
+
+## Mobile spacing and attendance timing (2026-11-28)
+
+The user requested more breathing room throughout mobile screens. Page gutters use 20 dp, page top padding 24 dp, section gaps 24–32 dp and form-field gaps 20 dp. Home uses separate header and schedule sections instead of overlapping them. Bottom sheets use 20 dp content padding. Priority screens are verified at 320/390 dp widths and enlarged text.
+
+Attendance keeps the configured API time windows: early clock-in is allowed inside its opening window; clock-out before scheduled end is allowed and counted as early leave. The clock-out confirmation now explains the scheduled end and estimated early-leave minutes without blocking submission. Home and Live Attendance refresh eligibility when a time boundary changes, and reload schedule/attendance when the app resumes. Location, face/liveness, duplicate and time-window validations remain server-authoritative. No API contract or schema change.
+
+Official reference: https://help-center.talenta.co/hc/id/articles/53758665235609-Sekilas-Tentang-Attendance-Log-pada-Talenta-Mobile-Tampilan-Baru (early clock-out details include minutes early).
+
+## Profile photo and attendance behavior audit (2026-11-28)
+
+Profile photos now use explicit preview/retake/save, normalize orientation and JPEG bytes before upload, and retain a failed upload for retry. Successful saves refresh ProfileCubit and TodayCubit. Missing-photo attendance dialogs link directly to this screen. Location-only attendance labels one step; clock-in results honor the recorded clock-in location validity. Map attribution removes the optional library name and keeps linked OpenStreetMap credit visible. Detailed comparison and remaining product differences are in docs/09_TALENTA_MOBILE_AUDIT.md. No company policy or face-match threshold was weakened.

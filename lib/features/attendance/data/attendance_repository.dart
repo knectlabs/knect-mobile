@@ -87,6 +87,7 @@ class AttendanceRecord {
         clockOutAt = json.timeOrNull('clockOutAt'),
         clockInDistanceM = json.numOrNull('clockInDistanceM'),
         clockOutDistanceM = json.numOrNull('clockOutDistanceM'),
+        clockInLocationValid = json['clockInLocationValid'] as bool?,
         clockOutLocationValid = json['clockOutLocationValid'] as bool?,
         lateMinutes = json.intOrNull('lateMinutes') ?? 0,
         earlyLeaveMinutes = json.intOrNull('earlyLeaveMinutes') ?? 0,
@@ -107,6 +108,7 @@ class AttendanceRecord {
   final double? clockInDistanceM;
   final double? clockOutDistanceM;
   final bool? clockOutLocationValid;
+  final bool? clockInLocationValid;
   final int lateMinutes;
   final int earlyLeaveMinutes;
   final int? workMinutes;

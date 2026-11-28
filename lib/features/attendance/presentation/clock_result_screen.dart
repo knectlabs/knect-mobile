@@ -16,7 +16,9 @@ class ClockResultScreen extends StatelessWidget {
     final at = clockIn ? record.clockInAt : record.clockOutAt;
     final distance =
         clockIn ? record.clockInDistanceM : record.clockOutDistanceM;
-    final outside = !clockIn && record.clockOutLocationValid == false;
+    final outside = clockIn
+        ? record.clockInLocationValid == false
+        : record.clockOutLocationValid == false;
 
     final (tone, statusLabel) = clockIn
         ? record.lateMinutes > 0

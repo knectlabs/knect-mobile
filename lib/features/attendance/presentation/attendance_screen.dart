@@ -73,11 +73,11 @@ class AttendanceScreen extends StatelessWidget {
                             const SizedBox(width: 56),
                           ],
                         ),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 24),
                         _LiveClock(timezone: timezone),
                         const SizedBox(height: 24),
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
                           child: _ScheduleCard(state: state),
                         ),
                       ],
@@ -204,13 +204,14 @@ class _ScheduleCard extends StatelessWidget {
       body = Column(
         children: [
           Text('Schedule: ${Clock.date(schedule.date)}', style: muted),
-          const SizedBox(height: 6),
+          const SizedBox(height: 12),
           if (schedule.scheduled) ...[
             Text(
               schedule.shiftName ?? 'Shift',
               style: theme.textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.w600),
             ),
+            const SizedBox(height: 8),
             Text(
               '${Clock.hm(schedule.startsAt!, tz)} - ${Clock.hm(schedule.endsAt!, tz)}',
               style: theme.textTheme.headlineSmall?.copyWith(
@@ -223,7 +224,7 @@ class _ScheduleCard extends StatelessWidget {
                 '${schedule.office!.name} · radius ${formatDistance(schedule.office!.radiusMeters)}',
                 style: muted,
               ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 24),
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -245,7 +246,7 @@ class _ScheduleCard extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 24),
             ClockActionButtons(
               keyPrefix: 'attendance',
               canClockIn: next.action == ClockAction.clockIn,
@@ -274,7 +275,7 @@ class _ScheduleCard extends StatelessWidget {
       elevation: 2,
       shadowColor: Colors.black26,
       borderRadius: BorderRadius.circular(16),
-      child: Padding(padding: const EdgeInsets.all(18), child: body),
+      child: Padding(padding: const EdgeInsets.all(24), child: body),
     );
   }
 }
@@ -428,7 +429,7 @@ class _AttendanceLogScreenState extends State<AttendanceLogScreen> {
             appBar: AppBar(title: const Text('Attendance log')),
             body: Column(children: [
               Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Row(children: [
                     IconButton(
                         tooltip: 'Previous month',

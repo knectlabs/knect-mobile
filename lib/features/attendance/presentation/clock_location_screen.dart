@@ -21,6 +21,7 @@ class _ClockLocationScreenState extends State<ClockLocationScreen> {
   _LocationProblem? _problem;
   bool _locating = false;
   bool _submitting = false;
+  bool _profilePhotoAdded = false;
 
   AttendanceOffice? get _office => widget.schedule.office;
 
@@ -104,8 +105,9 @@ class _ClockLocationScreenState extends State<ClockLocationScreen> {
   Future<void> _next() async {
     if (_submitting) return;
     if (widget.schedule.faceVerificationRequired &&
-        !widget.schedule.faceReferenceReady) {
-      await showDialog<void>(
+        !widget.schedule.faceReferenceReady &&
+        !_profilePhotoAdded) {
+      final addPhoto = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
                   title: const Text('Profile photo required'),
@@ -113,9 +115,17 @@ class _ClockLocationScreenState extends State<ClockLocationScreen> {
                       'Profile photo required. Your company requires face verification for attendance.'),
                   actions: [
                     TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: const Text('OK'))
+                        onPressed: () => Navigator.pop(context, false),
+                        child: const Text('Not now')),
+                    FilledButton(
+                        onPressed: () => Navigator.pop(context, true),
+                        child: const Text('Add profile photo')),
                   ]));
+      if (addPhoto == true && mounted) {
+        final saved = await Navigator.of(context).push<bool>(
+            MaterialPageRoute(builder: (_) => const ProfilePhotoScreen()));
+        if (mounted && saved == true) setState(() => _profilePhotoAdded = true);
+      }
       return;
     }
     final distance = _distance;
@@ -147,6 +157,11 @@ class _ClockLocationScreenState extends State<ClockLocationScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (widget.action == ClockAction.clockOut)
+                EarlyClockOutNotice(
+                    endsAt: widget.schedule.endsAt,
+                    now: DateTime.now(),
+                    timezone: widget.schedule.timezone),
               _LocationSummary(
                   position: _position!, distance: distance, office: office),
               if (office != null)
@@ -245,13 +260,18 @@ class _ClockLocationScreenState extends State<ClockLocationScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: _stepAppBar(widget.action, 1, actions: [
-        IconButton(
-          tooltip: 'Refresh location',
-          onPressed: _locating ? null : _locate,
-          icon: const Icon(Icons.refresh),
-        ),
-      ]),
+      appBar: _stepAppBar(widget.action, 1,
+          totalSteps: widget.schedule.faceVerificationRequired ||
+                  widget.schedule.livenessRequired
+              ? 2
+              : 1,
+          actions: [
+            IconButton(
+              tooltip: 'Refresh location',
+              onPressed: _locating ? null : _locate,
+              icon: const Icon(Icons.refresh),
+            ),
+          ]),
       body: Column(
         children: [
           _ScheduleBand(schedule: widget.schedule),
@@ -275,7 +295,7 @@ class _ClockLocationScreenState extends State<ClockLocationScreen> {
                     left: 16,
                     right: 16,
                     // Clear of the map attribution line.
-                    bottom: 40,
+                    bottom: 64,
                     child: _LocationSummary(
                       position: _position!,
                       distance: _distance,
@@ -369,8 +389,7 @@ class _ClockLocationScreenState extends State<ClockLocationScreen> {
               child: _Avatar(initials: initials),
             ),
         ]),
-        const SimpleAttributionWidget(
-            source: Text('OpenStreetMap contributors')),
+        const MapAttribution(),
       ],
     );
   }

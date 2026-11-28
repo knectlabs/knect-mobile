@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -67,7 +69,10 @@ class ProfileCubit extends LoadCubit<EmployeeProfile?> {
   ProfileCubit(EmployeeRepository repository) : super(repository.me);
 }
 
-class TodayCubit extends LoadCubit<TodayStatus> {
+class TodayCubit extends LoadCubit<TodayStatus> with WidgetsBindingObserver {
+  late final Timer _availabilityTimer;
+  ({ClockAction? action, String label})? _lastAvailability;
+
   TodayCubit(AttendanceRepository repository)
       : super(() async {
           final results = await Future.wait<Object?>([
@@ -78,7 +83,29 @@ class TodayCubit extends LoadCubit<TodayStatus> {
             results[0]! as TodaySchedule,
             results[1] as AttendanceRecord?,
           );
-        });
+        }) {
+    WidgetsBinding.instance.addObserver(this);
+    _availabilityTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      final current = state;
+      if (current is! AsyncData<TodayStatus>) return;
+      final next = current.value.next(DateTime.now());
+      if (next == _lastAvailability) return;
+      _lastAvailability = next;
+      emit(AsyncData(current.value));
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !isClosed) unawaited(load());
+  }
+
+  @override
+  Future<void> close() {
+    _availabilityTimer.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    return super.close();
+  }
 }
 
 enum WindowState { notOpen, open, closed }

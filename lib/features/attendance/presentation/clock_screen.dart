@@ -15,10 +15,13 @@ import '../../../core/geo/distance.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_failure.dart';
 import '../../../core/time/format.dart';
+import '../../../core/theme/knect_tokens.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/knect_bottom_sheet.dart';
 import '../../../shared/widgets/navigation.dart';
+import '../../../shared/widgets/map_attribution.dart';
 import '../../auth/application/auth_cubit.dart';
+import '../../profile/presentation/profile_photo_screen.dart';
 import '../../shell/signed_in_scope.dart';
 import '../data/attendance_repository.dart';
 import '../data/liveness_camera.dart';
@@ -46,6 +49,42 @@ Future<void> openClock(BuildContext context, ClockAction action) async {
 String _verb(ClockAction action) =>
     action == ClockAction.clockIn ? 'Clock in' : 'Clock out';
 
+class EarlyClockOutNotice extends StatelessWidget {
+  const EarlyClockOutNotice(
+      {required this.endsAt,
+      required this.now,
+      required this.timezone,
+      super.key});
+
+  final DateTime? endsAt;
+  final DateTime now;
+  final String timezone;
+
+  @override
+  Widget build(BuildContext context) {
+    final end = endsAt;
+    if (end == null || !now.isBefore(end)) return const SizedBox.shrink();
+    final colors = Theme.of(context).colorScheme;
+    final minutes = (end.difference(now).inSeconds / 60).ceil();
+    return Container(
+      key: const Key('clock.earlyOutNotice'),
+      margin: const EdgeInsets.only(bottom: KnectSpacing.xxl),
+      padding: const EdgeInsets.all(KnectSpacing.lg),
+      decoration: BoxDecoration(
+          color: colors.secondaryContainer,
+          borderRadius: BorderRadius.circular(KnectRadius.field)),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(Icons.schedule, color: colors.onSecondaryContainer),
+        const SizedBox(width: KnectSpacing.md),
+        Expanded(
+            child: Text(
+                'Your shift ends at ${Clock.hm(end, timezone)}. You can clock out now; it will be recorded as early leave ($minutes min).',
+                style: TextStyle(color: colors.onSecondaryContainer))),
+      ]),
+    );
+  }
+}
+
 /* Shared chrome */
 
 const _headerColor = BrandColors.darkPurple;
@@ -53,6 +92,7 @@ const _headerColor = BrandColors.darkPurple;
 PreferredSizeWidget _stepAppBar(
   ClockAction action,
   int step, {
+  int totalSteps = 2,
   List<Widget>? actions,
 }) {
   return AppBar(
@@ -67,7 +107,7 @@ PreferredSizeWidget _stepAppBar(
           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
         ),
         Text(
-          'Step $step of 2',
+          'Step $step of $totalSteps',
           style: TextStyle(
               fontSize: 12, color: Colors.white.withValues(alpha: 0.75)),
         ),

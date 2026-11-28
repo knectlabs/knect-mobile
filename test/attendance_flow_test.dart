@@ -91,7 +91,8 @@ void main() {
     });
 
     Future<void> openFlow(WidgetTester tester, TodaySchedule schedule,
-        {List<Object?>? results}) async {
+        {List<Object?>? results,
+        ClockAction action = ClockAction.clockIn}) async {
       await tester.pumpWidget(MultiRepositoryProvider(
         providers: [
           RepositoryProvider<AttendanceRepository>.value(value: repository),
@@ -112,8 +113,7 @@ void main() {
                       final done = await Navigator.of(context).push<bool>(
                           MaterialPageRoute(
                               builder: (_) => ClockLocationScreen(
-                                  action: ClockAction.clockIn,
-                                  schedule: schedule)));
+                                  action: action, schedule: schedule)));
                       results?.add(done);
                     },
                     child: const Text('Open clock'),
@@ -127,6 +127,25 @@ void main() {
       await tester.tap(find.text('Open clock'));
       await tester.pumpAndSettle();
     }
+
+    testWidgets(
+        'early clock-out warns before confirmation and allows continuing',
+        (tester) async {
+      await openFlow(tester,
+          _schedule(endsAt: DateTime.now().add(const Duration(hours: 1))),
+          action: ClockAction.clockOut);
+      await tester.tap(find.byKey(const Key('clock.next')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('clock.earlyOutNotice')), findsOneWidget);
+      expect(find.textContaining('You can clock out now'), findsOneWidget);
+      expect(
+          tester
+              .widget<FilledButton>(find.byKey(const Key('clock.confirm')))
+              .onPressed,
+          isNotNull);
+      expect(repository.clockCalls, 0);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
 
     testWidgets('permission denied shows the location prompt and blocks Next',
         (tester) async {
@@ -216,6 +235,7 @@ void main() {
 }
 
 TodaySchedule _schedule({
+  DateTime? endsAt,
   bool faceVerificationRequired = false,
   bool faceReferenceReady = false,
 }) =>
@@ -223,6 +243,7 @@ TodaySchedule _schedule({
       'date': '2026-11-27',
       'timezone': 'Asia/Jakarta',
       'status': 'SCHEDULED',
+      'endsAt': endsAt?.toIso8601String(),
       'outsideLocationAttendancePolicy': 'ALLOW_WITH_APPROVAL',
       'faceVerificationRequired': faceVerificationRequired,
       'faceReferenceReady': faceReferenceReady,
