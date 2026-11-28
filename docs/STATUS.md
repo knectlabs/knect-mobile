@@ -2,6 +2,10 @@
 
 Updated 2026-11-28 after the Talenta alignment batch.
 
+An additional debug APK now targets the hosted Heroku API through the ignored
+env/production.json configuration. See [current hosting status](HOSTING_STATUS.md)
+for its local artifact path and remaining physical-device checks.
+
 ## Implemented
 
 Home, Live Attendance, Attendance Log, request forms, Inbox/Approvals, reimbursements, announcements, Account and login/password screens follow the approved Talenta hierarchy using Knect violet, original SVG icons and bundled Roboto. Shared cards, status chips, bottom sheets and sticky actions support light/dark themes and enlarged text.

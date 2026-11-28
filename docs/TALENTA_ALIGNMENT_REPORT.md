@@ -2,6 +2,10 @@
 
 Date: 2026-11-28. Scope: approved Tasks 6–18 across API, admin and mobile.
 
+Subsequent hosting work is documented in [HOSTING_STATUS.md](HOSTING_STATUS.md).
+The original batch's no-deployment statement below records the state before
+the user later authorized Heroku Eco, Supabase and Vercel deployment.
+
 ## Delivered
 
 | Task | Result |
