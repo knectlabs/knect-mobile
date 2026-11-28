@@ -27,9 +27,13 @@ class AttachmentDraft {
 
 class RequestAttachmentsField extends StatefulWidget {
   const RequestAttachmentsField(
-      {required this.draft, required this.kind, super.key});
+      {required this.draft,
+      required this.kind,
+      this.requiredOverride,
+      super.key});
   final AttachmentDraft draft;
   final String kind;
+  final bool? requiredOverride;
   @override
   State<RequestAttachmentsField> createState() =>
       _RequestAttachmentsFieldState();
@@ -51,6 +55,11 @@ class _RequestAttachmentsFieldState extends State<RequestAttachmentsField> {
   }
 
   Future<void> _loadPolicy() async {
+    if (widget.requiredOverride != null) {
+      draft.required = widget.requiredOverride!;
+      draft.loaded = true;
+      return;
+    }
     try {
       final required = await context
           .read<RequestsRepository>()
@@ -63,6 +72,15 @@ class _RequestAttachmentsFieldState extends State<RequestAttachmentsField> {
       });
     } catch (error) {
       if (mounted) setState(() => _error = failureMessage(apiFailureOf(error)));
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant RequestAttachmentsField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.requiredOverride != null) {
+      draft.required = widget.requiredOverride!;
+      draft.loaded = true;
     }
   }
 

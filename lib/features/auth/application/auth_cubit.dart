@@ -42,15 +42,18 @@ class AuthCubit extends Cubit<AuthState> {
   final AuthRepository _repository;
   late final StreamSubscription<void> _expiry;
 
-  /// Restores a stored session before the first frame. The profile loads in
+  /// Restores a stored session while splash plays. The profile loads in
   /// the background so the app also opens offline.
   Future<void> restoreSession() async {
     bool stored;
     try {
-      stored = await _repository.hasStoredSession();
+      stored = await _repository
+          .hasStoredSession()
+          .timeout(const Duration(seconds: 4), onTimeout: () => false);
     } catch (_) {
       stored = false;
     }
+    if (isClosed || state.status != AuthStatus.initial) return;
     if (!stored) {
       emit(const AuthState.unauthenticated());
       return;

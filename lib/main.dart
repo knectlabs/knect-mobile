@@ -6,6 +6,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 
 import 'core/brand/brand.dart';
+import 'shared/widgets/startup_splash.dart';
 import 'core/config/app_config.dart';
 import 'core/network/api_client.dart';
 import 'core/notifications/firebase_notifications.dart';
@@ -49,7 +50,6 @@ Future<void> main() async {
     beforeSignOut: firebaseNotifications.unregister,
   );
   final authCubit = AuthCubit(authRepository);
-  await authCubit.restoreSession();
 
   runApp(
     KnectApp(
@@ -58,6 +58,7 @@ Future<void> main() async {
       authRepository: authRepository,
       authCubit: authCubit,
       firebaseNotifications: firebaseNotifications,
+      showSplash: true,
     ),
   );
 }
@@ -69,6 +70,7 @@ class KnectApp extends StatefulWidget {
     required this.authRepository,
     required this.authCubit,
     this.firebaseNotifications,
+    this.showSplash = false,
     super.key,
   });
 
@@ -77,6 +79,7 @@ class KnectApp extends StatefulWidget {
   final AuthRepository authRepository;
   final AuthCubit authCubit;
   final FirebaseNotifications? firebaseNotifications;
+  final bool showSplash;
 
   @override
   State<KnectApp> createState() => _KnectAppState();
@@ -156,7 +159,11 @@ class _KnectAppState extends State<KnectApp> {
             darkTheme: AppTheme.dark,
             themeMode: ThemeMode.system,
             routerConfig: _appRouter.router,
-            builder: (context, child) => _SessionScope(child: child!),
+            builder: (context, child) => widget.showSplash
+                ? StartupSplash(
+                    initialize: widget.authCubit.restoreSession,
+                    child: _SessionScope(child: child!))
+                : _SessionScope(child: child!),
           ),
         ),
       ),

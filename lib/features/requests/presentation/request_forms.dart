@@ -229,6 +229,7 @@ class _LeaveTypesCubit extends LoadCubit<List<LeaveType>> {
 
 class _LeaveFormScreenState extends State<LeaveFormScreen> {
   final _reason = TextEditingController();
+  final _attachments = AttachmentDraft();
   LeaveType? _type;
   DateTime? _start;
   DateTime? _end;
@@ -265,13 +266,14 @@ class _LeaveFormScreenState extends State<LeaveFormScreen> {
                 return 'Choose the start and end dates.';
               }
               if (_reason.text.trim().isEmpty) return 'Add a reason.';
-              return null;
+              return _attachments.validationError;
             },
             submit: (repository) => repository.submitLeave(
               leaveTypeId: _type!.id,
               startDate: Clock.iso(_start!),
               endDate: Clock.iso(_end!),
               reason: _reason.text.trim(),
+              attachmentIds: _attachments.ids,
             ),
             fields: [
               switch (types) {
@@ -342,6 +344,10 @@ class _LeaveFormScreenState extends State<LeaveFormScreen> {
                 },
               ),
               _ReasonField(_reason),
+              RequestAttachmentsField(
+                  draft: _attachments,
+                  kind: 'leave',
+                  requiredOverride: _type?.requiresProof ?? false),
             ],
           );
         },

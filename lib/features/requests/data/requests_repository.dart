@@ -170,12 +170,14 @@ class RequestsRepository {
     required String startDate,
     required String endDate,
     required String reason,
+    List<String> attachmentIds = const [],
   }) =>
       _api.dio.post('/leave-requests', data: {
         'leaveTypeId': leaveTypeId,
         'startDate': startDate,
         'endDate': endDate,
         'reason': reason,
+        if (attachmentIds.isNotEmpty) 'attachmentIds': attachmentIds,
       });
 
   Future<void> submitOvertime({

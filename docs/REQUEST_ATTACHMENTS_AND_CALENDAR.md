@@ -21,6 +21,10 @@ Talenta documents mandatory attendance evidence; Knect's separate overtime requi
 
 Verification: API unit/security tests, real multipart upload and request/approval integration against local PostgreSQL, private Cloudinary upload/download checksum, admin tests and production build, mobile tests at narrow widths with enlarged text and light/dark date-sheet coverage. A physical Android file-picker/viewer check remains a user acceptance step; automated tests do not substitute for that check.
 
-## Login revamp — 28 November 2026
+## Leave evidence follow-up (2026-11-28)
 
-The login keeps Knect's original icon, violet action and Roboto. The form now sits directly on the theme surface, with a compact brand header and whitespace separating it from credentials. The gradient band, overlapping sheet and HR instruction were removed. Sign-in, password visibility, autofill, keyboard navigation, pending/error/session-expired states and forgot-password routing retain their behavior. Energy 2, rhythm 2, motion 1: the brand header supplies identity, credentials are the focal point, and motion is limited to existing status changes. The splash animation is being authored separately; no splash integration or Desktop APK replacement is included.
+Leave requests now accept the same attachmentIds array (five files, 10 MB each). The selected leave type's requiresProof flag controls mobile validation; the API rejects submission without proof and checks the ownership of uploaded IDs. Existing proofUrl remains supported for older clients. Leave details and approval summaries return attachment snapshots. Admin leave details now read leaveType/requestedDays from the API contract and display private downloads.
+
+## Login revamp (2026-11-28)
+
+Login retains the Knect icon, violet action, Roboto, autofill, password visibility and forgot-password routing. The gradient band and overlapping panel were replaced by a compact header and direct form on the theme surface. Light/dark and enlarged text on narrow displays are covered by widget tests.
