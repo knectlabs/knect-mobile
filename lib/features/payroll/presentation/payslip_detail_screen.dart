@@ -7,26 +7,17 @@ import '../../../shared/widgets/state_views.dart';
 import '../data/payslip_repository.dart';
 import 'payslip_format.dart';
 
-/// Read-only detail of one finalized payslip, loaded by payroll PERIOD id.
-/// Mirrors RequestTargetScreen: loads a single item via a [FutureBuilder] with
-/// error + retry. No actions — payslips are immutable snapshots.
 class PayslipDetailScreen extends StatefulWidget {
-  const PayslipDetailScreen({
-    required this.periodId,
-    required this.periodName,
-    super.key,
-  });
-
+  const PayslipDetailScreen(
+      {required this.periodId, required this.periodName, super.key});
   final String periodId;
   final String periodName;
-
   @override
   State<PayslipDetailScreen> createState() => _PayslipDetailScreenState();
 }
 
 class _PayslipDetailScreenState extends State<PayslipDetailScreen> {
   late Future<Payslip> _payslip;
-
   @override
   void initState() {
     super.initState();
@@ -36,229 +27,140 @@ class _PayslipDetailScreenState extends State<PayslipDetailScreen> {
   void _retry() => setState(() {
         _payslip = context.read<PayslipRepository>().detail(widget.periodId);
       });
-
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Payslip')),
-      body: FutureBuilder<Payslip>(
-        future: _payslip,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return ErrorView(
-              message: failureMessage(apiFailureOf(snapshot.error!)),
-              onRetry: _retry,
-            );
-          }
-          if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          return _PayslipDetail(
-            payslip: snapshot.data!,
-            periodName: widget.periodName,
-          );
-        },
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Payslip')),
+        body: FutureBuilder<Payslip>(
+            future: _payslip,
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return ErrorView(
+                    message: failureMessage(apiFailureOf(snapshot.error!)),
+                    onRetry: _retry);
+              }
+              if (!snapshot.hasData) {
+                return const Padding(
+                    padding: EdgeInsets.all(16), child: SkeletonList(count: 3));
+              }
+              return PayslipContent(
+                  payslip: snapshot.data!, periodName: widget.periodName);
+            }),
+      );
 }
 
-class _PayslipDetail extends StatelessWidget {
-  const _PayslipDetail({required this.payslip, required this.periodName});
-
+class PayslipContent extends StatelessWidget {
+  const PayslipContent(
+      {required this.payslip, required this.periodName, super.key});
   final Payslip payslip;
   final String periodName;
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final earnings = payslip.earnings;
-    final deductions = payslip.deductions;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
       children: [
-        _Header(payslip: payslip, periodName: periodName),
-        if (earnings.isNotEmpty) ...[
-          const SizedBox(height: 20),
-          _LineSection(title: 'Earnings', lines: earnings),
-        ],
-        if (deductions.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          _LineSection(title: 'Deductions', lines: deductions),
-        ],
-        const SizedBox(height: 16),
-        _Totals(payslip: payslip),
-        const SizedBox(height: 16),
+        Text(periodName, style: theme.textTheme.titleLarge),
+        const SizedBox(height: 4),
         Text(
-          payslip.employeeCode == null
-              ? payslip.employeeName
-              : '${payslip.employeeName} · ${payslip.employeeCode}',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
+            [
+              payslip.employeeName,
+              if (payslip.employeeCode != null) payslip.employeeCode!
+            ].join(' · '),
+            style: theme.textTheme.bodyMedium
+                ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        const SizedBox(height: 20),
+        Card(
+            margin: EdgeInsets.zero,
+            child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Take home pay', style: theme.textTheme.titleMedium),
+                      const SizedBox(height: 8),
+                      Text(formatIdr(payslip.netSalary),
+                          style: theme.textTheme.headlineMedium?.copyWith(
+                              color: theme.colorScheme.primary,
+                              fontWeight: FontWeight.w700)),
+                    ]))),
+        const SizedBox(height: 16),
+        _LineSection(
+            title: 'Earnings',
+            lines: payslip.earnings,
+            totalLabel: 'Total earnings',
+            total: payslip.grossSalary),
+        const SizedBox(height: 16),
+        _LineSection(
+            title: 'Deductions',
+            lines: payslip.deductions,
+            totalLabel: 'Total deductions',
+            total: payslip.totalDeduction),
+        if (payslip.benefits.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          _LineSection(title: 'Benefit', lines: payslip.benefits),
+        ],
       ],
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header({required this.payslip, required this.periodName});
-
-  final Payslip payslip;
-  final String periodName;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    periodName,
-                    style: theme.textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                ),
-                const StatusChip('Finalized', tone: StatusTone.success),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Net pay',
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              formatIdr(payslip.netSalary),
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: theme.colorScheme.primary,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
 
 class _LineSection extends StatelessWidget {
-  const _LineSection({required this.title, required this.lines});
-
+  const _LineSection(
+      {required this.title, required this.lines, this.totalLabel, this.total});
   final String title;
   final List<PayslipLine> lines;
-
+  final String? totalLabel;
+  final String? total;
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 8),
-          child: Text(
-            title,
-            style: theme.textTheme.titleSmall
-                ?.copyWith(fontWeight: FontWeight.w700),
-          ),
-        ),
-        Card(
-          margin: EdgeInsets.zero,
-          child: Column(
-            children: [
-              for (final (index, line) in lines.indexed) ...[
-                if (index > 0) const Divider(height: 1, indent: 16),
-                ListTile(
-                  dense: true,
-                  title: Text(line.name),
-                  trailing: Text(
-                    formatIdr(line.amount),
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _Totals extends StatelessWidget {
-  const _Totals({required this.payslip});
-
-  final Payslip payslip;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
+  Widget build(BuildContext context) => Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-        child: Column(
-          children: [
-            _TotalRow(label: 'Gross', amount: payslip.grossSalary),
-            _TotalRow(label: 'Total deduction', amount: payslip.totalDeduction),
-            if (isPositiveAmount(payslip.taxAmount))
-              _TotalRow(label: 'Tax', amount: payslip.taxAmount),
-            const Divider(height: 20),
-            _TotalRow(
-              label: 'Net pay',
-              amount: payslip.netSalary,
-              emphasize: true,
-            ),
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 8),
+          for (final line in lines)
+            _MoneyRow(label: line.name, amount: line.amount),
+          if (total != null) ...[
+            const Divider(height: 24),
+            _MoneyRow(label: totalLabel!, amount: total!, emphasize: true),
           ],
-        ),
-      ),
-    );
-  }
+        ]),
+      ));
 }
 
-class _TotalRow extends StatelessWidget {
-  const _TotalRow({
-    required this.label,
-    required this.amount,
-    this.emphasize = false,
-  });
-
+class _MoneyRow extends StatelessWidget {
+  const _MoneyRow(
+      {required this.label, required this.amount, this.emphasize = false});
   final String label;
   final String amount;
   final bool emphasize;
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final labelStyle = emphasize
-        ? theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)
-        : theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          );
-    final valueStyle = emphasize
-        ? theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w800,
-            color: theme.colorScheme.primary,
-          )
-        : theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600);
+    final style = theme.textTheme.bodyMedium
+        ?.copyWith(fontWeight: emphasize ? FontWeight.w700 : FontWeight.w400);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: labelStyle),
-          Text(formatIdr(amount), style: valueStyle),
-        ],
-      ),
-    );
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: LayoutBuilder(builder: (context, constraints) {
+          final value = Text(formatIdr(amount),
+              textAlign: TextAlign.end,
+              style: style?.copyWith(fontWeight: FontWeight.w600));
+          if (constraints.maxWidth < 320 ||
+              MediaQuery.textScalerOf(context).scale(1) > 1.2) {
+            return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(label, style: style),
+                  const SizedBox(height: 4),
+                  value
+                ]);
+          }
+          return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: Text(label, style: style)),
+            const SizedBox(width: 12),
+            Flexible(child: Align(alignment: Alignment.topRight, child: value))
+          ]);
+        }));
   }
 }

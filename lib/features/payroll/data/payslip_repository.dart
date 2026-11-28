@@ -40,7 +40,7 @@ class PayslipLine {
 
   final String id;
 
-  /// `"EARNING"` or `"DEDUCTION"`.
+  /// `"EARNING"`, `"DEDUCTION"`, or informational `"BENEFIT"`.
   final String componentType;
   final String code;
   final String name;
@@ -50,6 +50,7 @@ class PayslipLine {
 
   bool get isEarning => componentType == 'EARNING';
   bool get isDeduction => componentType == 'DEDUCTION';
+  bool get isBenefit => componentType == 'BENEFIT';
 }
 
 /// The full finalized payslip for one period. All amounts are decimal strings.
@@ -67,8 +68,10 @@ class Payslip {
         taxAmount = json.str('taxAmount'),
         netSalary = json.str('netSalary'),
         status = json.str('status'),
-        lines =
-            json.list('lines').map(PayslipLine.fromJson).toList(growable: false);
+        lines = json
+            .list('lines')
+            .map(PayslipLine.fromJson)
+            .toList(growable: false);
 
   final String id;
   final String payrollPeriodId;
@@ -89,6 +92,8 @@ class Payslip {
 
   List<PayslipLine> get deductions =>
       lines.where((line) => line.isDeduction).toList(growable: false);
+  List<PayslipLine> get benefits =>
+      lines.where((line) => line.isBenefit).toList(growable: false);
 }
 
 /// Read-only access to the employee's own finalized payslips (PRD §5.13).
@@ -102,6 +107,6 @@ class PayslipRepository {
           .map(PayslipSummary.fromJson)
           .toList();
 
-  Future<Payslip> detail(String periodId) async =>
-      Payslip.fromJson(data(await _api.dio.get('/payroll/me/payslips/$periodId')));
+  Future<Payslip> detail(String periodId) async => Payslip.fromJson(
+      data(await _api.dio.get('/payroll/me/payslips/$periodId')));
 }

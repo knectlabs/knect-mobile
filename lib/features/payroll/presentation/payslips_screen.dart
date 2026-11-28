@@ -97,34 +97,16 @@ class _PayslipList extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Gross ${formatIdr(payslip.grossSalary)} · '
-                      'Deductions ${formatIdr(payslip.totalDeduction)}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                      'Take home pay ${formatIdr(payslip.netSalary)}',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.primary,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
                 ),
               ),
-              trailing: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    'Net pay',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  Text(
-                    formatIdr(payslip.netSalary),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: theme.colorScheme.primary,
-                    ),
-                  ),
-                ],
-              ),
+              trailing: const Icon(Icons.chevron_right),
               isThreeLine: true,
               onTap: () => pushPage(
                 context,
