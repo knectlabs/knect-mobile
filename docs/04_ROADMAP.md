@@ -453,3 +453,37 @@ Continuously improve:
 - security review
 - migrations
 - release process
+
+## Talenta alignment batch — 2026-11-28
+
+Implemented across the three repositories:
+
+- Public activation/reset pages and HR invitation/reset actions.
+- Talenta mobile layout hierarchy with Knect identity, Roboto, shared sheets/cards,
+  responsive Home, attendance, requests, Inbox/Approvals and Account.
+- Required password changes after initial-password login.
+- Server-issued liveness challenges and a guided ML Kit camera flow with an
+  organization override. Current verification trusts the client report.
+- Effective-dated BPJS/PPh21 TER references, employee tax profiles, organization
+  payroll settings, frozen calculations, final-period refunds and Benefit sections.
+- Full automated regression and updated operational documentation. See
+  TALENTA_ALIGNMENT_REPORT.md for evidence and explicit acceptance limits.
+
+Deferred backlog (not delivered by this batch):
+
+- Break start/end and overtime summary.
+- Bulk approve/reject.
+- PDF/Office upload and employee Files.
+- General admin /settings.
+- Onboarding checklists and document collection.
+- Performance peer/360 workflows and individual development plans.
+- Surat Peringatan and employee Tasks.
+- AWS/provider-verified liveness and stronger anti-spoofing.
+- Banking and salary disbursement.
+- Production FCM/APNs configuration and end-to-end delivery acceptance.
+- Physical Pixel GPS/camera/liveness UAT.
+- Generic payroll history import, other-employer tax history, foreign-residency
+  annualization and government/sector tax-contribution incentives.
+
+Statutory reference rates require periodic official-source review; introduce new
+effective-dated migrations rather than editing historical applied rates.

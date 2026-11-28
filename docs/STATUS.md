@@ -1,25 +1,21 @@
 # Knect Mobile implementation status
 
-Updated 2026-10-06 from current features, theme, and navigation.
+Updated 2026-11-28 after the Talenta alignment batch.
 
 ## Implemented
 
-Authentication, Home/shift status, employee directory/team activity/profile photos, attendance/history, leave/overtime/corrections, reimbursements, manager approvals, Inbox/FCM integration, payslips, performance goals/reviews, and announcements are available through the existing employee flows.
+Home, Live Attendance, Attendance Log, request forms, Inbox/Approvals, reimbursements, announcements, Account and login/password screens follow the approved Talenta hierarchy using Knect violet, original SVG icons and bundled Roboto. Shared cards, status chips, bottom sheets and sticky actions support light/dark themes and enlarged text.
 
-Profile-photo upload supplies the server face reference. Cloudinary image storage is accessed through API endpoints. Separate employee enrollment is absent from navigation.
+Home uses the overlapping attendance card and four-column shortcuts. Attendance follows location confirmation, required camera steps and a result screen. Forms retain validation and required approval notes; redundant summary panels, implementation notes and emoji are absent from the redesigned flows.
 
-Home shortcuts and Account menus use original SVG icons with neutral containers and contrasting theme colors. The original Knect violet palette and system light/dark mode are active. Requests uses a bottom-right floating plus action opening the existing category sheet.
+Password reset requests and password changes are available. Login/session restoration redirects required-change accounts into the password form. Inactive accounts show activation guidance.
 
-## Attendance contract
+When liveness is required, ML Kit observes two server-selected gestures before taking the final selfie. Retry, expiry, camera denial and lifecycle interruption are handled. The API still decides attendance validity; this device-reported check is not strong anti-spoofing.
 
-Location/geofence comes first. Selfie is required when the resolved company face-verification setting requires it. Missing profile references block only that required flow. Outside-location policy determines rejection, pending approval with a note, or attendance with anomaly metadata. The API decides validity.
+Payslips separate Take home pay, Earnings, Deductions and Benefit. Employer contributions do not inflate take home pay, and negative tax refunds stay visible. Amounts remain API decimal strings; mobile performs no payroll calculations.
 
-Clock In is unavailable after a recorded entry. Clock Out follows current attendance rules, including allowed early departure. Both are unavailable after a recorded exit. Pending attendance is not completed attendance and does not enter payroll before approval.
+## Verification and limits
 
-## Limits and verification
+All 120 Flutter tests and analyze passed, including 320/390 px, enlarged text and both themes. Payslip renders were inspected locally. The latest debug APK built and installed on the Android 16 emulator; the app opened. Connected native GPS/selfie/gesture acceptance and physical Pixel UAT remain unverified. See [Talenta alignment report](TALENTA_ALIGNMENT_REPORT.md).
 
-A physical phone must use a reachable LAN or HTTPS tunnel URL rather than phone localhost. Backend URL changes require restart/rebuild. Cloudinary secrets stay outside mobile configuration.
-
-General PDF/Office upload, password reset, and a mobile recruitment console are not implemented. FCM needs platform/server credentials and iOS APNs setup.
-
-Recent Flutter analyze and targeted widget checks passed for priority screens, 320/390 px layouts, enlarged text, theme behavior, clock-button availability, and protected profile-photo rendering. No new full regression, release APK, or physical Pixel GPS/camera acceptance is claimed. Android toolchain compatibility workarounds remain documented in the repository README.
+A device needs a reachable API URL and matching server configuration. env/development.json remains local and is excluded from this batch's commits. FCM/APNs production setup and generic document upload remain pending. No release APK or real-device acceptance is claimed.

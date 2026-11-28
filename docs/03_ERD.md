@@ -789,3 +789,22 @@ INDEX(organization_id, status)
 8. Leave balance mutation must happen transactionally with approval.
 9. Refresh token rotation must be transactional.
 10. Audit records should be append-only.
+
+## Talenta alignment contracts — 2026-11-28
+
+The API schema is authoritative; mobile/admin do not maintain separate databases.
+
+- User activation/password-change timestamps and purpose-bound credential tokens
+  support invitation, reset and session revocation.
+- liveness_challenges stores tenant/user ownership, actions, nonce, expiry and a
+  single-use timestamp. Organization.livenessRequired is nullable with an env fallback.
+- employee_tax_profiles is unique by employee with organization ownership, PTKP,
+  optional NPWP, explicit registered-identity flag, reported BPJS wage and enrollment.
+- organization_payroll_settings is unique by organization and controls statutory
+  enablement, JKK risk rate and Kesehatan regional minimum.
+- Platform reference tables pph21_ter_brackets, pph21_progressive_brackets,
+  ptkp_amounts and statutory_rates are versioned by effective date.
+- Payroll component type BENEFIT is informational. PayrollEmployee.statutorySnapshot
+  freezes calculation inputs, reference versions and prior finalized period IDs.
+  Existing finalization triggers also protect that snapshot; refunds remain signed
+  PPh21 deduction lines. No NPWP is copied into the payroll snapshot.
