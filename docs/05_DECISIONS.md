@@ -294,3 +294,11 @@ At the user's request, the app now always uses the light theme, including when A
 All implemented date entry points use the same calendar grid, month navigation, selected-day treatment, Today shortcut and explicit Submit. Single-date forms retain single selection. Attendance Log and leave requests use the range mode: tap start/end or drag across days, including reverse drags. Month navigation preserves the start anchor for cross-month ranges. Bounds and cancel/submit semantics are retained. Both leave-date fields open the same range picker and update both endpoints together.
 
 Attendance Log sends inclusive from/to dates and reads all API pages for the selected range; it no longer silently truncates a long range at 100 rows. No backend contract, schema or attendance rule changed.
+
+## Restore system theme and month-based attendance filter (2026-11-29)
+
+The user rejected drag-range selection as unsuitable for this app. Removed the range picker; leave Start date and End date again select one date each through the shared calendar sheet, with End date bounded by Start date. Attendance Log uses a month/year period sheet with the same surfaces, navigation controls and explicit Submit. All-page history retrieval is retained.
+
+System dark mode is restored, including Google Maps, using the neutral gray surfaces and violet/white action palette from the previous design pass. Live Attendance uses a flat shared card, centered office details, deliberate spacing between shift/location/actions and a conditional selfie notice that appears only when face verification or liveness is required. No general attendance validation is weakened.
+
+At the user's request, Eka Employee's expired shift assignment was identified and a dedicated Eka Attendance Test shift assigned for 29 November–6 December 2026. The 12:00–20:00 shift allows clock-in throughout the local day for manual tests. Other employees' schedules, office coordinates and organization face/liveness rules were preserved. No attendance was submitted automatically.

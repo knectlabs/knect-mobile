@@ -154,7 +154,8 @@ class _KnectAppState extends State<KnectApp> {
             title: Brand.name,
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light,
-            themeMode: ThemeMode.light,
+            darkTheme: AppTheme.dark,
+            themeMode: ThemeMode.system,
             routerConfig: _appRouter.router,
             builder: (context, child) => widget.showSplash
                 ? StartupSplash(

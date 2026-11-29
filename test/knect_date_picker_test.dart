@@ -38,18 +38,19 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Select date'), findsOneWidget);
         expect(find.byType(DatePickerDialog), findsNothing);
-        expect(find.byKey(const ValueKey('calendar.day.2026-11-10')),
-            findsOneWidget);
+        final calendar =
+            tester.widget<CalendarDatePicker>(find.byType(CalendarDatePicker));
+        expect(calendar.initialDate, DateTime(2026, 11, 10));
+        expect(calendar.firstDate, DateTime(2026, 11, 10));
+        expect(calendar.lastDate, DateTime(2026, 11, 20));
         await tester.tap(find.text('15'));
         await tester.pumpAndSettle();
         expect(selected, isNull);
-        expect(find.byKey(const ValueKey('calendar.day.2026-11-15')),
-            findsOneWidget);
+        expect(find.byType(CalendarDatePicker), findsOneWidget);
         await tester.tap(find.text('Submit'));
         await tester.pumpAndSettle();
         expect(selected, DateTime(2026, 11, 15));
-        expect(find.byKey(const ValueKey('calendar.day.2026-11-15')),
-            findsNothing);
+        expect(find.byType(CalendarDatePicker), findsNothing);
         await tester.tap(find.text('Open date'));
         await tester.pumpAndSettle();
         await tester.tap(find.byTooltip('Close'));

@@ -202,33 +202,39 @@ class _ScheduleCard extends StatelessWidget {
                 fontFeatures: const [ui.FontFeature.tabularFigures()],
               ),
             ),
-            if (schedule.office != null)
+            if (schedule.office != null) ...[
+              const SizedBox(height: 12),
               Text(
                 '${schedule.office!.name} · radius ${formatDistance(schedule.office!.radiusMeters)}',
                 style: muted,
+                textAlign: TextAlign.center,
               ),
+            ],
             const SizedBox(height: 24),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color:
-                    theme.colorScheme.primaryContainer.withValues(alpha: 0.45),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.info, size: 18, color: theme.colorScheme.primary),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Selfie is required to clock in and clock out',
-                      style: theme.textTheme.bodySmall,
+            if (schedule.faceVerificationRequired || schedule.livenessRequired)
+              Container(
+                width: double.infinity,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primaryContainer
+                      .withValues(alpha: 0.45),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.info,
+                        size: 18, color: theme.colorScheme.primary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Selfie is required to clock in and clock out',
+                        style: theme.textTheme.bodySmall,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
             const SizedBox(height: 24),
             ClockActionButtons(
               keyPrefix: 'attendance',
@@ -253,11 +259,7 @@ class _ScheduleCard extends StatelessWidget {
         ],
       );
     }
-    return Material(
-      color: theme.colorScheme.surfaceContainerLowest,
-      elevation: 2,
-      shadowColor: Colors.black26,
-      borderRadius: BorderRadius.circular(16),
+    return Card(
       child: Padding(padding: const EdgeInsets.all(24), child: body),
     );
   }
@@ -404,12 +406,16 @@ class _AttendanceLogScreenState extends State<AttendanceLogScreen> {
         end: DateTime(today.year, today.month + 1, 0));
   }
 
-  Future<void> _pickRange() async {
-    final selected = await showKnectDateRangePicker(context,
-        initial: _range,
+  Future<void> _pickMonth() async {
+    final selected = await showKnectMonthPicker(context,
+        initial: _range.start,
         first: DateTime(2000),
-        last: DateTime(_today.year + 1, 1, 0));
-    if (selected != null && mounted) setState(() => _range = selected);
+        last: DateTime(_today.year, 12));
+    if (selected != null && mounted) {
+      setState(() => _range = DateTimeRange(
+          start: selected,
+          end: DateTime(selected.year, selected.month + 1, 0)));
+    }
   }
 
   @override
@@ -429,11 +435,12 @@ class _AttendanceLogScreenState extends State<AttendanceLogScreen> {
                 child: SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
-                      key: const Key('attendance.dateRange'),
-                      onPressed: _pickRange,
+                      key: const Key('attendance.period'),
+                      onPressed: _pickMonth,
                       icon: const Icon(Icons.date_range_outlined, size: 20),
                       label: Text(
-                          '${Clock.shortDate(_range.start)}${_range.start.year == _range.end.year ? '' : ' ${_range.start.year}'} - ${Clock.shortDate(_range.end)} ${_range.end.year}',
+                          MaterialLocalizations.of(context)
+                              .formatMonthYear(_range.start),
                           textAlign: TextAlign.center),
                     )),
               ),
