@@ -9,8 +9,8 @@ import 'knect_tokens.dart';
 /// filled inputs, one filled primary action per view, pill-shaped selection
 /// controls, and 24 dp-rounded dialogs and sheets.
 abstract final class AppTheme {
-  static const _lightSurface = Color(0xFFF6F5FA);
-  static const _darkSurface = Color(0xFF0F0B1E);
+  static const _lightSurface = Color(0xFFF6F7F9);
+  static const _darkSurface = Color(0xFF141619);
 
   static ThemeData get light => _build(
         ColorScheme.fromSeed(
@@ -25,13 +25,14 @@ abstract final class AppTheme {
           onPrimaryContainer: BrandColors.deepViolet,
           secondaryContainer: BrandColors.offWhite,
           onSecondaryContainer: BrandColors.deepViolet,
-          onSurface: BrandColors.ink,
+          onSurface: const Color(0xFF20242A),
+          onSurfaceVariant: const Color(0xFF616A76),
           surfaceContainerLowest: Colors.white,
-          surfaceContainerLow: const Color(0xFFFBFAFE),
-          surfaceContainer: const Color(0xFFF1EFF8),
-          surfaceContainerHigh: const Color(0xFFEDEAF6),
-          surfaceContainerHighest: const Color(0xFFE6E2F2),
-          outlineVariant: const Color(0xFFE6E3EF),
+          surfaceContainerLow: const Color(0xFFFAFBFC),
+          surfaceContainer: const Color(0xFFF1F3F5),
+          surfaceContainerHigh: const Color(0xFFEAEDF1),
+          surfaceContainerHighest: const Color(0xFFE1E5EA),
+          outlineVariant: const Color(0xFFDCE1E7),
         ),
       );
 
@@ -44,15 +45,17 @@ abstract final class AppTheme {
           primary: BrandColors.softLilac,
           onPrimary: BrandColors.darkPurple,
           primaryContainer: const Color(0xFF2A1F5C),
+          onSurface: const Color(0xFFEFF1F4),
+          onSurfaceVariant: const Color(0xFFADB5C1),
           onPrimaryContainer: BrandColors.offWhite,
           secondaryContainer: const Color(0xFF2A1F5C),
           onSecondaryContainer: BrandColors.offWhite,
-          surfaceContainerLowest: const Color(0xFF171128),
-          surfaceContainerLow: const Color(0xFF1A1430),
-          surfaceContainer: const Color(0xFF1F1837),
-          surfaceContainerHigh: const Color(0xFF261E40),
-          surfaceContainerHighest: const Color(0xFF2E254B),
-          outlineVariant: const Color(0xFF2E2648),
+          surfaceContainerLowest: const Color(0xFF1C1F24),
+          surfaceContainerLow: const Color(0xFF20242A),
+          surfaceContainer: const Color(0xFF272B32),
+          surfaceContainerHigh: const Color(0xFF30353D),
+          surfaceContainerHighest: const Color(0xFF3A404A),
+          outlineVariant: const Color(0xFF414852),
         ),
       );
 

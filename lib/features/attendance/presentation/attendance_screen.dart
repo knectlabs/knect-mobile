@@ -7,7 +7,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../shared/widgets/clock_action_buttons.dart';
 import '../../../core/async/async_value.dart';
-import '../../../core/brand/brand.dart';
 import '../../../core/geo/distance.dart';
 import '../../../core/time/format.dart';
 import '../../../shared/widgets/navigation.dart';
@@ -32,7 +31,9 @@ class AttendanceScreen extends StatelessWidget {
     final theme = Theme.of(context);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: theme.brightness == Brightness.dark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
       child: Scaffold(
         body: RefreshIndicator(
           onRefresh: context.read<TodayCubit>().load,
@@ -44,8 +45,7 @@ class AttendanceScreen extends StatelessWidget {
                   // Header extends behind the top of the schedule card.
                   Container(
                     height: 290 + MediaQuery.paddingOf(context).top,
-                    decoration:
-                        const BoxDecoration(color: BrandColors.deepViolet),
+                    decoration: BoxDecoration(color: theme.colorScheme.surface),
                   ),
                   SafeArea(
                     bottom: false,
@@ -57,7 +57,8 @@ class AttendanceScreen extends StatelessWidget {
                             SizedBox(
                               width: 56,
                               child: Navigator.canPop(context)
-                                  ? const BackButton(color: Colors.white)
+                                  ? BackButton(
+                                      color: theme.colorScheme.onSurface)
                                   : null,
                             ),
                             Expanded(
@@ -65,7 +66,7 @@ class AttendanceScreen extends StatelessWidget {
                                 'Live Attendance',
                                 textAlign: TextAlign.center,
                                 style: theme.textTheme.titleMedium?.copyWith(
-                                  color: Colors.white,
+                                  color: theme.colorScheme.onSurface,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -149,7 +150,7 @@ class _LiveClockState extends State<_LiveClock> {
         Text(
           Clock.hm(_now, widget.timezone),
           style: theme.textTheme.displayMedium?.copyWith(
-            color: Colors.white,
+            color: theme.colorScheme.onSurface,
             fontWeight: FontWeight.w700,
             fontFeatures: const [ui.FontFeature.tabularFigures()],
           ),
@@ -158,7 +159,7 @@ class _LiveClockState extends State<_LiveClock> {
         Text(
           Clock.date(local),
           style: theme.textTheme.titleMedium?.copyWith(
-            color: Colors.white.withValues(alpha: 0.85),
+            color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
       ],

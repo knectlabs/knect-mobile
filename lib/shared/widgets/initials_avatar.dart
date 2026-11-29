@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/brand/brand.dart';
-
 /// Circle with up to two initials, for people without a photo.
 class InitialsAvatar extends StatelessWidget {
   const InitialsAvatar({
@@ -31,14 +29,14 @@ class InitialsAvatar extends StatelessWidget {
       height: radius * 2,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: BrandColors.brandGradient,
+        color: Theme.of(context).colorScheme.surfaceContainerHigh,
         border: onBrand ? Border.all(color: Colors.white, width: 2) : null,
       ),
       alignment: Alignment.center,
       child: Text(
         initialsOf(name),
         style: TextStyle(
-          color: Colors.white,
+          color: Theme.of(context).colorScheme.onSurface,
           fontWeight: FontWeight.w700,
           fontSize: radius * 0.7,
         ),

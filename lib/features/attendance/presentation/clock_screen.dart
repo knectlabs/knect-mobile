@@ -3,12 +3,10 @@ import 'dart:ui' as ui;
 
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../../../core/async/async_value.dart';
-import '../../../core/brand/brand.dart';
 import '../../../core/geo/distance.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_failure.dart';
@@ -87,8 +85,6 @@ class EarlyClockOutNotice extends StatelessWidget {
 
 /* Shared chrome */
 
-const _headerColor = BrandColors.darkPurple;
-
 PreferredSizeWidget _stepAppBar(
   ClockAction action,
   int step, {
@@ -96,9 +92,6 @@ PreferredSizeWidget _stepAppBar(
   List<Widget>? actions,
 }) {
   return AppBar(
-    backgroundColor: _headerColor,
-    foregroundColor: Colors.white,
-    systemOverlayStyle: SystemUiOverlayStyle.light,
     centerTitle: true,
     title: Column(
       children: [
@@ -108,8 +101,7 @@ PreferredSizeWidget _stepAppBar(
         ),
         Text(
           'Step $step of $totalSteps',
-          style: TextStyle(
-              fontSize: 12, color: Colors.white.withValues(alpha: 0.75)),
+          style: const TextStyle(fontSize: 12),
         ),
       ],
     ),
@@ -131,7 +123,7 @@ class _ScheduleBand extends StatelessWidget {
         ? ''
         : ' (${Clock.hm(schedule.startsAt!, tz)} - ${Clock.hm(schedule.endsAt!, tz)})';
     return ColoredBox(
-      color: _headerColor,
+      color: theme.colorScheme.surface,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
         child: Container(

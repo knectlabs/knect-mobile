@@ -106,7 +106,7 @@ class HomeScreen extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.fromLTRB(20, 24, 12, 24),
                       decoration: BoxDecoration(
-                        color: theme.colorScheme.primary,
+                        color: theme.colorScheme.surface,
                         borderRadius: const BorderRadius.vertical(
                             bottom: Radius.circular(16)),
                       ),
@@ -124,7 +124,7 @@ class HomeScreen extends StatelessWidget {
                                 Text(
                                   greeting,
                                   style: theme.textTheme.bodyMedium?.copyWith(
-                                    color: theme.colorScheme.onPrimary,
+                                    color: theme.colorScheme.onSurface,
                                   ),
                                 ),
                                 Text(
@@ -132,7 +132,7 @@ class HomeScreen extends StatelessWidget {
                                   key: const Key('home.name'),
                                   style: theme.textTheme.titleLarge?.copyWith(
                                     fontWeight: FontWeight.w700,
-                                    color: theme.colorScheme.onPrimary,
+                                    color: theme.colorScheme.onSurface,
                                   ),
                                 ),
                               ],
@@ -141,7 +141,7 @@ class HomeScreen extends StatelessWidget {
                           IconButton(
                             key: const Key('home.notifications'),
                             tooltip: 'Notifications',
-                            color: theme.colorScheme.onPrimary,
+                            color: theme.colorScheme.onSurface,
                             onPressed: () {
                               context.read<UnreadCountCubit>().refresh();
                               context.go(AppRoutes.inbox);
@@ -222,7 +222,7 @@ class _ShiftCard extends StatelessWidget {
     } else {
       final schedule = today.schedule;
       final tz = schedule.timezone;
-      title = Clock.date(schedule.date);
+      title = 'Shift schedule for ${Clock.date(schedule.date)}';
       final next = today.next(DateTime.now());
       final record = today.record;
       final utc = 'UTC+${Clock.offsetOf(tz).inHours}';
@@ -281,7 +281,7 @@ class _ShiftCard extends StatelessWidget {
                 TextSpan(
                   text: '${Clock.hm(schedule.startsAt!, tz)} - '
                       '${Clock.hm(schedule.endsAt!, tz)}',
-                  style: theme.textTheme.headlineMedium?.copyWith(
+                  style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w700,
                     fontFeatures: const [ui.FontFeature.tabularFigures()],
                   ),
@@ -320,21 +320,17 @@ class _ShiftCard extends StatelessWidget {
                       style: theme.textTheme.labelLarge
                           ?.copyWith(color: colors.onSurfaceVariant)),
                 ),
-                Flexible(
-                    child: TextButton(
-                  key: const Key('home.liveAttendance'),
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(48, 40),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    textStyle: theme.textTheme.labelLarge,
-                  ),
-                  onPressed: () => pushPage(context, const AttendanceScreen()),
-                  child: const Text('Live Attendance'),
-                )),
               ],
             ),
           ),
           body,
+          const Divider(),
+          TextButton(
+            key: const Key('home.liveAttendance'),
+            style: TextButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            onPressed: () => pushPage(context, const AttendanceScreen()),
+            child: const Text('Open Live Attendance'),
+          ),
         ],
       ),
     );
@@ -386,11 +382,13 @@ class _AppTile extends StatelessWidget {
             width: 46,
             height: 46,
             decoration: BoxDecoration(
-              color: theme.colorScheme.primaryContainer,
+              color: theme.colorScheme.surfaceContainerHigh,
               borderRadius: BorderRadius.circular(14),
             ),
             child: KnectFeatureIcon(
-                icon: icon, size: 26, color: theme.colorScheme.primary),
+                icon: icon,
+                size: 26,
+                color: theme.colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: 8),
           Text(
