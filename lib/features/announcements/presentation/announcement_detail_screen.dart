@@ -103,8 +103,8 @@ class _AnnouncementBody extends StatelessWidget {
         const SizedBox(height: KnectSpacing.md),
         Text(
           announcement.title,
-          style: theme.textTheme.headlineMedium
-              ?.copyWith(fontWeight: FontWeight.w700),
+          style: theme.textTheme.headlineSmall
+              ?.copyWith(fontWeight: FontWeight.w700, height: 1.25),
         ),
         const SizedBox(height: 14),
         Row(
@@ -132,12 +132,10 @@ class _AnnouncementBody extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 20),
-        Card(
-            margin: EdgeInsets.zero,
-            child: Padding(
-                padding: KnectSpacing.page,
-                child: SelectableText(announcement.body,
-                    style: theme.textTheme.bodyLarge?.copyWith(height: 1.65)))),
+        const Divider(),
+        const SizedBox(height: 20),
+        SelectableText(announcement.body,
+            style: theme.textTheme.bodyLarge?.copyWith(height: 1.7)),
       ],
     );
   }

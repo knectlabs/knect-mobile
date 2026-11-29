@@ -20,35 +20,42 @@ class ClockActionButtons extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    // The action the employee can take now is the filled primary button; the
+    // other one stays visible but quiet so the pair keeps its layout.
     Widget button(bool clockIn) {
       final enabled = clockIn ? canClockIn : canClockOut;
-      final foreground = enabled ? colors.onSurface : colors.onSurfaceVariant;
-      final iconColor = enabled
-          ? (clockIn
-              ? (Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFF86EFAC)
-                  : const Color(0xFF166534))
-              : colors.error)
-          : foreground;
+      final key = Key('$keyPrefix.${clockIn ? 'clockIn' : 'clockOut'}');
+      final label = Text(clockIn ? 'Clock In' : 'Clock Out');
+      Widget icon(Color color) => SvgPicture.asset(
+            'assets/icons/${clockIn ? 'clock_in' : 'clock_out'}.svg',
+            width: 20,
+            height: 20,
+            excludeFromSemantics: true,
+            colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+          );
+      const size = Size(0, 52);
+      const padding = EdgeInsets.symmetric(horizontal: 12, vertical: 12);
+      if (enabled) {
+        return FilledButton.icon(
+          key: key,
+          onPressed: clockIn ? onClockIn : onClockOut,
+          style: FilledButton.styleFrom(minimumSize: size, padding: padding),
+          icon: icon(colors.onPrimary),
+          label: label,
+        );
+      }
       return OutlinedButton.icon(
-        key: Key('$keyPrefix.${clockIn ? 'clockIn' : 'clockOut'}'),
-        onPressed: enabled ? (clockIn ? onClockIn : onClockOut) : null,
+        key: key,
+        onPressed: null,
         style: OutlinedButton.styleFrom(
-          foregroundColor: foreground,
-          disabledForegroundColor: foreground,
-          backgroundColor: colors.surfaceContainerLowest,
-          minimumSize: const Size(0, 52),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          side: BorderSide(color: colors.outlineVariant),
+          minimumSize: size,
+          padding: padding,
+          disabledForegroundColor: colors.onSurfaceVariant,
+          backgroundColor: colors.surfaceContainer,
+          side: BorderSide.none,
         ),
-        icon: SvgPicture.asset(
-          'assets/icons/${clockIn ? 'clock_in' : 'clock_out'}.svg',
-          width: 22,
-          height: 22,
-          excludeFromSemantics: true,
-          colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
-        ),
-        label: Text(clockIn ? 'Clock In' : 'Clock Out'),
+        icon: icon(colors.onSurfaceVariant.withValues(alpha: .7)),
+        label: label,
       );
     }
 

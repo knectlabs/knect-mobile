@@ -1,5 +1,7 @@
 import 'request_attachments.dart';
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/knect_dialog.dart';
+import '../../../shared/widgets/detail_list.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/async/async_value.dart';
@@ -395,10 +397,8 @@ class _RequestDetailState extends State<_RequestDetail> {
       await widget.repository.cancel(widget.request);
       await widget.requests.load();
       navigator.pop();
-      messenger.showSnackBar(const SnackBar(
-        content: Text('Request cancelled.'),
-        behavior: SnackBarBehavior.floating,
-      ));
+      messenger
+          .showSnackBar(const SnackBar(content: Text('Request cancelled.')));
     } catch (error) {
       if (!mounted) return;
       setState(() => _busy = false);
@@ -406,55 +406,91 @@ class _RequestDetailState extends State<_RequestDetail> {
     }
   }
 
+  Future<void> _confirmCancel() async {
+    final confirmed = await showKnectDialog(
+      context,
+      icon: Icons.event_busy_outlined,
+      tone: KnectDialogTone.danger,
+      title: 'Cancel this request?',
+      message:
+          'Your approver will no longer see it. You can submit a new one later.',
+      primaryLabel: 'Cancel request',
+      secondaryLabel: 'Keep request',
+    );
+    if (confirmed == true && mounted) await _cancel();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final request = widget.request;
+    final kind = switch (request) {
+      LeaveRequest _ => 'Time off',
+      OvertimeRequest _ => 'Overtime',
+      CorrectionRequest _ => 'Attendance correction',
+    };
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                    child:
-                        Text(widget.title, style: theme.textTheme.titleLarge)),
-                StatusChip.approval(request.status),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(widget.subtitle, style: theme.textTheme.bodyMedium),
-            const SizedBox(height: 16),
-            Text('Reason', style: theme.textTheme.labelLarge),
-            const SizedBox(height: 4),
-            Text(request.reason, style: theme.textTheme.bodyMedium),
-            RequestAttachmentList(files: request.attachments),
-            const SizedBox(height: 12),
-            Text(
-              'Submitted ${Clock.date(Clock.toZone(request.submittedAt, _tz(context)))}',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            if (request.isPending) ...[
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  key: const Key('request.cancel'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: theme.colorScheme.error,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(kind.toUpperCase(),
+                      style: theme.textTheme.labelMedium?.copyWith(
+                          letterSpacing: .6,
+                          color: theme.colorScheme.onSurfaceVariant)),
+                  const SizedBox(height: 6),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                          child: Text(widget.title,
+                              style: theme.textTheme.titleLarge)),
+                      const SizedBox(width: 12),
+                      StatusChip.approval(request.status),
+                    ],
                   ),
-                  onPressed: _busy ? null : _cancel,
-                  child: Text(_busy ? 'Cancelling…' : 'Cancel request'),
-                ),
+                  const SizedBox(height: 20),
+                  DetailGroup(children: [
+                    DetailRow(
+                        icon: Icons.event_outlined,
+                        label: 'When',
+                        value: widget.subtitle),
+                    DetailRow(
+                        icon: Icons.notes_outlined,
+                        label: 'Reason',
+                        value: request.reason),
+                    DetailRow(
+                        icon: Icons.schedule_outlined,
+                        label: 'Submitted',
+                        value: Clock.date(
+                            Clock.toZone(request.submittedAt, _tz(context)))),
+                  ]),
+                  RequestAttachmentList(files: request.attachments),
+                ],
               ),
-            ],
-          ],
-        ),
+            ),
+          ),
+          if (request.isPending)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              child: OutlinedButton(
+                key: const Key('request.cancel'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: theme.colorScheme.error,
+                  side: BorderSide(
+                      color: theme.colorScheme.error.withValues(alpha: .4)),
+                ),
+                onPressed: _busy ? null : _confirmCancel,
+                child: Text(_busy ? 'Cancelling…' : 'Cancel request'),
+              ),
+            ),
+        ],
       ),
     );
   }

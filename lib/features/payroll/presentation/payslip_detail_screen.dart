@@ -1,5 +1,6 @@
 import '../../../core/theme/knect_tokens.dart';
 import 'package:flutter/material.dart';
+import '../../../core/brand/brand.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/async/async_value.dart';
@@ -60,30 +61,37 @@ class PayslipContent extends StatelessWidget {
     return ListView(
       padding: KnectSpacing.page,
       children: [
-        Text(periodName, style: theme.textTheme.titleLarge),
-        const SizedBox(height: 4),
-        Text(
-            [
-              payslip.employeeName,
-              if (payslip.employeeCode != null) payslip.employeeCode!
-            ].join(' · '),
-            style: theme.textTheme.bodyMedium
-                ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-        const SizedBox(height: 20),
-        Card(
-            margin: EdgeInsets.zero,
-            child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Take home pay', style: theme.textTheme.titleMedium),
-                      const SizedBox(height: 8),
-                      Text(formatIdr(payslip.netSalary),
-                          style: theme.textTheme.headlineMedium?.copyWith(
-                              color: theme.colorScheme.primary,
-                              fontWeight: FontWeight.w700)),
-                    ]))),
+        Container(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
+          decoration: BoxDecoration(
+            color: BrandColors.secondaryViolet,
+            borderRadius: BorderRadius.circular(KnectRadius.card),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(periodName,
+                  style: theme.textTheme.titleSmall
+                      ?.copyWith(color: Colors.white.withValues(alpha: .85))),
+              const SizedBox(height: 16),
+              Text('Take home pay',
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(color: Colors.white.withValues(alpha: .75))),
+              const SizedBox(height: 4),
+              Text(formatIdr(payslip.netSalary),
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                      color: Colors.white, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 12),
+              Text(
+                  [
+                    payslip.employeeName,
+                    if (payslip.employeeCode != null) payslip.employeeCode!
+                  ].join(' · '),
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(color: Colors.white.withValues(alpha: .75))),
+            ],
+          ),
+        ),
         const SizedBox(height: 16),
         _LineSection(
             title: 'Earnings',
@@ -114,12 +122,13 @@ class _LineSection extends StatelessWidget {
   final String? total;
   @override
   Widget build(BuildContext context) => Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
+          child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 8),
+          Text(title,
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          const SizedBox(height: 4),
           for (final line in lines)
             _MoneyRow(label: line.name, amount: line.amount),
           if (total != null) ...[

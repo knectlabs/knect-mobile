@@ -173,7 +173,7 @@ void main() {
       await tester.tap(find.byKey(const Key('clock.next')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Profile photo required'), findsOneWidget);
+      expect(find.text('Add a profile photo first'), findsOneWidget);
       expect(repository.clockCalls, 0);
       expect(repository.uploadCalls, 0);
     });
@@ -203,8 +203,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(repository.clockCalls, 1);
-      expect(find.text('Attendance pending approval'), findsOneWidget);
-      await tester.tap(find.text('OK'));
+      expect(find.text('Sent for approval'), findsOneWidget);
+      await tester.tap(find.text('Got it'));
       await tester.pumpAndSettle();
       expect(results, [true]);
       expect(find.byType(ClockLocationScreen), findsNothing);

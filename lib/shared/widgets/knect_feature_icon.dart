@@ -2,10 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 class KnectFeatureIcon extends StatelessWidget {
-  const KnectFeatureIcon({required this.icon, this.size = 24, super.key});
+  const KnectFeatureIcon(
+      {required this.icon, this.size = 24, this.color, super.key});
 
   final IconData icon;
   final double size;
+
+  /// Defaults to `onSurface`.
+  final Color? color;
 
   static final _assets = {
     Icons.beach_access_outlined: 'time_off',
@@ -30,7 +34,7 @@ class KnectFeatureIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.onSurface;
+    final color = this.color ?? Theme.of(context).colorScheme.onSurface;
     final asset = _assets[icon];
     if (asset == null) return Icon(icon, size: size, color: color);
     return Center(

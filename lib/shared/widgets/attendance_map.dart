@@ -116,6 +116,7 @@ class AttendanceMapState extends State<AttendanceMap> {
     final office = widget.office;
     final radius = widget.radiusMeters;
     return GoogleMap(
+      colorScheme: MapColorScheme.followSystem,
       initialCameraPosition: CameraPosition(target: center._latLng, zoom: 17),
       onMapCreated: (controller) {
         _controller = controller;
@@ -220,9 +221,11 @@ Future<BitmapDescriptor> _initialsMarker(String initials, double ratio) async {
     textDirection: TextDirection.ltr,
   )..layout();
   text.paint(canvas, center - Offset(text.width / 2, text.height / 2));
-  final image =
-      await recorder.endRecording().toImage(size.round(), size.round());
+  final picture = recorder.endRecording();
+  final image = await picture.toImage(size.round(), size.round());
+  picture.dispose();
   final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
   return BitmapDescriptor.bytes(bytes!.buffer.asUint8List(),
       width: logical, height: logical);
 }

@@ -38,11 +38,21 @@ class ClockResultScreen extends StatelessWidget {
           child: Column(
             children: [
               const Spacer(),
-              CircleAvatar(
-                radius: 40,
-                backgroundColor: colors.primaryContainer,
-                child: Icon(Icons.check_rounded,
-                    size: 44, color: colors.onPrimaryContainer),
+              Container(
+                width: 88,
+                height: 88,
+                decoration: BoxDecoration(
+                    color: colors.primaryContainer, shape: BoxShape.circle),
+                child: Center(
+                  child: Container(
+                    width: 60,
+                    height: 60,
+                    decoration: BoxDecoration(
+                        color: colors.primary, shape: BoxShape.circle),
+                    child: Icon(Icons.check_rounded,
+                        size: 34, color: colors.onPrimary),
+                  ),
+                ),
               ),
               const SizedBox(height: 20),
               Text(
@@ -64,38 +74,28 @@ class ClockResultScreen extends StatelessWidget {
               const SizedBox(height: 14),
               StatusChip(statusLabel, tone: tone),
               const SizedBox(height: 28),
-              Card(
-                margin: EdgeInsets.zero,
-                child: Column(
-                  children: [
-                    if (record.officeName != null)
-                      ListTile(
-                        leading: const Icon(Icons.place_outlined),
-                        title: Text(record.officeName!),
-                        subtitle: distance == null
-                            ? null
-                            : Text(
-                                outside
-                                    ? '${formatDistance(distance)} away · outside the office area'
-                                    : '${formatDistance(distance)} from the office',
-                              ),
-                      ),
-                    if (!clockIn && record.workMinutes != null)
-                      ListTile(
-                        leading: const Icon(Icons.timelapse_outlined),
-                        title: Text(Clock.duration(record.workMinutes!)),
-                        subtitle: const Text('Worked today'),
-                      ),
-                    for (final anomaly in record.anomalies)
-                      ListTile(
-                        leading:
-                            Icon(Icons.flag_outlined, color: colors.tertiary),
-                        title: const Text('Flagged for review'),
-                        subtitle: Text(anomaly.description ?? anomaly.type),
-                      ),
-                  ],
-                ),
-              ),
+              DetailGroup(children: [
+                if (record.officeName != null)
+                  DetailRow(
+                    icon: Icons.place_outlined,
+                    label: outside ? 'Outside office area' : 'Office',
+                    value: distance == null
+                        ? record.officeName!
+                        : '${record.officeName!} · ${formatDistance(distance)}',
+                  ),
+                if (!clockIn && record.workMinutes != null)
+                  DetailRow(
+                    icon: Icons.timelapse_outlined,
+                    label: 'Worked today',
+                    value: Clock.duration(record.workMinutes!),
+                  ),
+                for (final anomaly in record.anomalies)
+                  DetailRow(
+                    icon: Icons.flag_outlined,
+                    label: 'Flagged for review',
+                    value: anomaly.description ?? anomaly.type,
+                  ),
+              ]),
               const Spacer(flex: 2),
               SizedBox(
                 width: double.infinity,

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/knect_tokens.dart';
+import '../../../shared/widgets/knect_dialog.dart';
+import '../../../shared/widgets/detail_list.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/async/async_value.dart';
@@ -183,10 +186,7 @@ class _ClaimDetailState extends State<_ClaimDetail> {
       await widget.repository.cancel(widget.claim.id);
       await widget.cubit.load();
       navigator.pop();
-      messenger.showSnackBar(const SnackBar(
-        content: Text('Claim cancelled.'),
-        behavior: SnackBarBehavior.floating,
-      ));
+      messenger.showSnackBar(const SnackBar(content: Text('Claim cancelled.')));
     } catch (error) {
       if (!mounted) return;
       setState(() => _busy = false);
@@ -194,86 +194,92 @@ class _ClaimDetailState extends State<_ClaimDetail> {
     }
   }
 
+  Future<void> _confirmCancel() async {
+    final confirmed = await showKnectDialog(
+      context,
+      icon: Icons.receipt_long_outlined,
+      tone: KnectDialogTone.danger,
+      title: 'Cancel this claim?',
+      message:
+          'It will be withdrawn from review. You can submit a new claim later.',
+      primaryLabel: 'Cancel claim',
+      secondaryLabel: 'Keep claim',
+    );
+    if (confirmed == true && mounted) await _cancel();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final claim = widget.claim;
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
+    final note = claim.decisionNote;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.primaryContainer,
+            borderRadius: BorderRadius.circular(KnectRadius.card),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
                 Expanded(
-                  child: Text(
-                    reimbursementCategoryLabel(claim.category),
-                    style: theme.textTheme.titleLarge,
-                  ),
+                  child: Text(reimbursementCategoryLabel(claim.category),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                          color: theme.colorScheme.onPrimaryContainer)),
                 ),
                 StatusChip.approval(claim.status),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '${_amount(claim)} · ${Clock.date(claim.expenseDate)}',
-              style: theme.textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 16),
-            Text('Description', style: theme.textTheme.labelLarge),
-            const SizedBox(height: 4),
-            Text(claim.description, style: theme.textTheme.bodyMedium),
-            if (claim.receiptUrl != null) ...[
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Icon(Icons.attach_file,
-                      size: 18, color: theme.colorScheme.onSurfaceVariant),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      'Receipt attached',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              ]),
+              const SizedBox(height: 10),
+              Text(_amount(claim),
+                  style: theme.textTheme.headlineSmall
+                      ?.copyWith(color: theme.colorScheme.onPrimaryContainer)),
             ],
-            if (claim.decisionNote != null &&
-                claim.decisionNote!.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text('Decision note', style: theme.textTheme.labelLarge),
-              const SizedBox(height: 4),
-              Text(claim.decisionNote!, style: theme.textTheme.bodyMedium),
-            ],
-            const SizedBox(height: 12),
-            Text(
-              'Submitted ${Clock.date(Clock.toZone(claim.submittedAt, widget.timezone))}',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            if (claim.isPending) ...[
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  key: const Key('reimbursement.cancel'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: theme.colorScheme.error,
-                  ),
-                  onPressed: _busy ? null : _cancel,
-                  child: Text(_busy ? 'Cancelling…' : 'Cancel claim'),
-                ),
-              ),
-            ],
-          ],
+          ),
         ),
-      ),
+        const SizedBox(height: 16),
+        DetailGroup(children: [
+          DetailRow(
+              icon: Icons.event_outlined,
+              label: 'Expense date',
+              value: Clock.date(claim.expenseDate)),
+          DetailRow(
+              icon: Icons.notes_outlined,
+              label: 'Description',
+              value: claim.description),
+          DetailRow(
+              icon: Icons.attach_file,
+              label: 'Receipt',
+              value: claim.receiptUrl != null ? 'Attached' : null,
+              emptyText: 'No receipt'),
+          if (note != null && note.isNotEmpty)
+            DetailRow(
+                icon: Icons.chat_bubble_outline,
+                label: 'Decision note',
+                value: note),
+          DetailRow(
+              icon: Icons.schedule_outlined,
+              label: 'Submitted',
+              value:
+                  Clock.date(Clock.toZone(claim.submittedAt, widget.timezone))),
+        ]),
+        if (claim.isPending) ...[
+          const SizedBox(height: 20),
+          OutlinedButton(
+            key: const Key('reimbursement.cancel'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: theme.colorScheme.error,
+              side: BorderSide(
+                  color: theme.colorScheme.error.withValues(alpha: .4)),
+            ),
+            onPressed: _busy ? null : _confirmCancel,
+            child: Text(_busy ? 'Cancelling…' : 'Cancel claim'),
+          ),
+        ],
+      ],
     );
   }
 }

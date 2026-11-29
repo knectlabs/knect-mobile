@@ -11,7 +11,6 @@ import '../../../shared/widgets/section_header.dart';
 import '../../../shared/widgets/skeleton_box.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../core/async/async_value.dart';
-import '../../../core/brand/brand.dart';
 import '../../../core/routing/app_router.dart';
 import '../../../core/time/format.dart';
 import '../../../shared/widgets/initials_avatar.dart';
@@ -191,11 +190,9 @@ class _ShiftCard extends StatelessWidget {
     final colors = theme.colorScheme;
     final state = context.watch<TodayCubit>().state;
     final today = state.valueOrPrevious;
-    final tint = BrandColors.primaryViolet
-        .withValues(alpha: theme.brightness == Brightness.dark ? 0.16 : 0.08);
 
     Widget body;
-    var title = 'Shift schedule';
+    var title = 'Today';
     if (today == null) {
       body = state is AsyncError<TodayStatus>
           ? Padding(
@@ -225,7 +222,7 @@ class _ShiftCard extends StatelessWidget {
     } else {
       final schedule = today.schedule;
       final tz = schedule.timezone;
-      title = 'Shift schedule for ${Clock.date(schedule.date)}';
+      title = Clock.date(schedule.date);
       final next = today.next(DateTime.now());
       final record = today.record;
       final utc = 'UTC+${Clock.offsetOf(tz).inHours}';
@@ -242,7 +239,7 @@ class _ShiftCard extends StatelessWidget {
                   : 'You have not clocked in yet';
 
       body = Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
         child: Column(
           children: [
             if (!schedule.scheduled) ...[
@@ -269,7 +266,7 @@ class _ShiftCard extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 10, vertical: 3),
                       decoration: BoxDecoration(
-                        color: colors.surfaceContainerLowest,
+                        color: colors.primaryContainer,
                         borderRadius: BorderRadius.circular(99),
                       ),
                       child: Text(
@@ -284,7 +281,8 @@ class _ShiftCard extends StatelessWidget {
                 TextSpan(
                   text: '${Clock.hm(schedule.startsAt!, tz)} - '
                       '${Clock.hm(schedule.endsAt!, tz)}',
-                  style: theme.textTheme.titleLarge?.copyWith(
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
                     fontFeatures: const [ui.FontFeature.tabularFigures()],
                   ),
                   children: [
@@ -306,42 +304,37 @@ class _ShiftCard extends StatelessWidget {
       );
     }
 
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-            color: BrandColors.primaryViolet.withValues(alpha: 0.35)),
-      ),
+    return Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            color: BrandColors.secondaryViolet,
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-            child: Text(
-              title,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
-              ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 8, 0),
+            child: Row(
+              children: [
+                Icon(Icons.event_outlined,
+                    size: 18, color: colors.onSurfaceVariant),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(title,
+                      style: theme.textTheme.labelLarge
+                          ?.copyWith(color: colors.onSurfaceVariant)),
+                ),
+                Flexible(
+                    child: TextButton(
+                  key: const Key('home.liveAttendance'),
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(48, 40),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    textStyle: theme.textTheme.labelLarge,
+                  ),
+                  onPressed: () => pushPage(context, const AttendanceScreen()),
+                  child: const Text('Live Attendance'),
+                )),
+              ],
             ),
           ),
-          ColoredBox(color: tint, child: body),
-          const Divider(height: 1),
-          TextButton(
-            key: const Key('home.liveAttendance'),
-            style: TextButton.styleFrom(
-              minimumSize: const Size.fromHeight(52),
-              shape: const RoundedRectangleBorder(),
-              textStyle: theme.textTheme.titleSmall
-                  ?.copyWith(fontWeight: FontWeight.w600),
-            ),
-            onPressed: () => pushPage(context, const AttendanceScreen()),
-            child: const Text('Open Live Attendance'),
-          ),
+          body,
         ],
       ),
     );
@@ -393,10 +386,11 @@ class _AppTile extends StatelessWidget {
             width: 46,
             height: 46,
             decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainerHigh,
+              color: theme.colorScheme.primaryContainer,
               borderRadius: BorderRadius.circular(14),
             ),
-            child: KnectFeatureIcon(icon: icon, size: 28),
+            child: KnectFeatureIcon(
+                icon: icon, size: 26, color: theme.colorScheme.primary),
           ),
           const SizedBox(height: 8),
           Text(

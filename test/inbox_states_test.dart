@@ -77,8 +77,7 @@ class _Adapter implements HttpClientAdapter {
 }
 
 AppConfig get _config => AppConfig.fromEnvironment(
-    environmentName: 'development',
-    apiBaseUrl: 'http://localhost:3000/api/v1');
+    environmentName: 'development', apiBaseUrl: 'http://localhost:3000/api/v1');
 
 ApiClient _api({bool fail = false, int unread = 0}) => ApiClient(
     config: _config,
@@ -159,8 +158,8 @@ void main() {
       final inbox = find.byKey(const Key('nav.inbox'));
       expect(inbox, findsOneWidget);
       if (label == null) {
-        expect(find.descendant(of: inbox, matching: find.text('0')),
-            findsNothing);
+        expect(
+            find.descendant(of: inbox, matching: find.text('0')), findsNothing);
       } else {
         expect(find.descendant(of: inbox, matching: find.text(label)),
             findsWidgets);

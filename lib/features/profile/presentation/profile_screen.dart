@@ -4,7 +4,10 @@ import 'package:go_router/go_router.dart';
 import '../../../core/routing/app_router.dart';
 
 import '../../../core/async/async_value.dart';
+import '../../../core/theme/knect_tokens.dart';
 import '../../../core/time/format.dart';
+import '../../../shared/widgets/detail_list.dart';
+import '../../../shared/widgets/knect_dialog.dart';
 import '../../../shared/widgets/menu_tile.dart';
 
 import '../../auth/application/auth_cubit.dart';
@@ -31,24 +34,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final auth = context.read<AuthCubit>();
     final messenger = ScaffoldMessenger.of(context);
     if (everywhere) {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Sign out of all devices?'),
-          content: const Text(
-            'You will need to sign in again on every phone and browser.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Sign out'),
-            ),
-          ],
-        ),
+      final confirmed = await showKnectDialog(
+        context,
+        icon: Icons.devices_outlined,
+        tone: KnectDialogTone.danger,
+        title: 'Sign out of all devices?',
+        message: 'You will need to sign in again on every phone and browser.',
+        primaryLabel: 'Sign out everywhere',
+        secondaryLabel: 'Cancel',
       );
       if (confirmed != true) return;
     }
@@ -105,11 +98,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: _ProfileUnavailable(),
                 ),
               if (profile != null) ...[
-                const _SectionTitle('My Info'),
-                Card(
-                    margin: const EdgeInsets.symmetric(horizontal: 20),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(children: [
+                const SizedBox(height: 28),
+                Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: MenuGroup(title: 'My info', children: [
                       MenuTile(
                         icon: Icons.account_circle_outlined,
                         label: 'Personal Info',
@@ -178,11 +170,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ])),
               ],
-              const _SectionTitle('Settings'),
-              Card(
-                  margin: const EdgeInsets.symmetric(horizontal: 20),
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(children: [
+              const SizedBox(height: 28),
+              Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: MenuGroup(title: 'Security', children: [
                     MenuTile(
                         icon: Icons.lock_outline,
                         label: 'Change password',
@@ -195,19 +186,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           pushPage(context, const ProfilePhotoScreen()),
                     ),
                     MenuTile(
-                      key: const Key('profile.signOut'),
-                      icon: Icons.logout,
-                      label: 'Sign out',
-                      showChevron: false,
-                      onTap: _busy ? null : () => _signOut(everywhere: false),
-                    ),
-                    MenuTile(
                       icon: Icons.devices_outlined,
                       label: 'Sign out of all devices',
                       showChevron: false,
                       onTap: _busy ? null : () => _signOut(everywhere: true),
                     ),
                   ])),
+              const SizedBox(height: 16),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: MenuGroup(children: [
+                  MenuTile(
+                    key: const Key('profile.signOut'),
+                    icon: Icons.logout,
+                    label: 'Sign out',
+                    destructive: true,
+                    onTap: _busy ? null : () => _signOut(everywhere: false),
+                  ),
+                ]),
+              ),
             ],
           ),
         ),
@@ -269,24 +266,6 @@ class _AccountHeader extends StatelessWidget {
   }
 }
 
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.title);
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 32, 20, 12),
-        child: Text(
-          title,
-          style: Theme.of(context)
-              .textTheme
-              .titleSmall
-              ?.copyWith(fontWeight: FontWeight.w600),
-        ),
-      );
-}
-
 typedef _Row = (IconData icon, String label, String? value);
 
 class _InfoPage extends StatelessWidget {
@@ -297,33 +276,16 @@ class _InfoPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(title)),
-      body: ListView.separated(
-        itemCount: rows.length,
-        separatorBuilder: (_, __) => const Divider(height: 1, indent: 72),
-        itemBuilder: (context, index) {
-          final (icon, label, value) = rows[index];
-          return ListTile(
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-            leading: Icon(icon),
-            title: Text(
-              label,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            subtitle: Text(
-              value ?? 'Not set',
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color:
-                    value == null ? theme.colorScheme.onSurfaceVariant : null,
-              ),
-            ),
-          );
-        },
+      body: ListView(
+        padding: KnectSpacing.page,
+        children: [
+          DetailGroup(children: [
+            for (final (icon, label, value) in rows)
+              DetailRow(icon: icon, label: label, value: value),
+          ]),
+        ],
       ),
     );
   }
@@ -335,7 +297,6 @@ class _ProfileUnavailable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      margin: EdgeInsets.zero,
       child: ListTile(
         leading: const Icon(Icons.cloud_off_outlined),
         title: const Text('Profile not loaded'),

@@ -44,8 +44,8 @@ class AttendanceScreen extends StatelessWidget {
                   // Header extends behind the top of the schedule card.
                   Container(
                     height: 290 + MediaQuery.paddingOf(context).top,
-                    decoration: const BoxDecoration(
-                        gradient: BrandColors.brandGradient),
+                    decoration:
+                        const BoxDecoration(color: BrandColors.deepViolet),
                   ),
                   SafeArea(
                     bottom: false,
