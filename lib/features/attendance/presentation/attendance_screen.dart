@@ -86,7 +86,7 @@ class AttendanceScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              _TodayLog(record: today?.record),
+              _TodayLog(today: today),
               const SizedBox(height: 24),
             ],
           ),
@@ -266,26 +266,32 @@ class _ScheduleCard extends StatelessWidget {
 }
 
 class _TodayLog extends StatelessWidget {
-  const _TodayLog({required this.record});
+  const _TodayLog({required this.today});
 
-  final AttendanceRecord? record;
+  final TodayStatus? today;
 
   @override
   Widget build(BuildContext context) {
-    final record = this.record;
-    if (record == null || record.clockInAt == null) {
+    final record = today?.record;
+    final schedule = today?.schedule;
+    final pendingIn = schedule?.pendingClockIn;
+    final pendingOut = schedule?.pendingClockOut;
+    final hasAny = record?.clockInAt != null ||
+        pendingIn != null ||
+        pendingOut != null;
+    if (!hasAny) {
       return const EmptyView(
         icon: Icons.history_toggle_off,
         title: 'No activity log today',
         message: 'Your clock in/clock out activity will appear here.',
       );
     }
-    final tz = record.timezone;
+    final tz = record?.timezone ?? schedule?.timezone ?? 'Asia/Jakarta';
     // Newest first.
     final rows = [
-      if (record.clockOutAt != null)
+      if (record?.clockOutAt != null)
         _LogRow(
-          time: Clock.hm(record.clockOutAt!, tz),
+          time: Clock.hm(record!.clockOutAt!, tz),
           event: 'Clock Out',
           detail: [
             if (record.workMinutes != null)
@@ -296,18 +302,33 @@ class _TodayLog extends StatelessWidget {
           ].join(' · '),
           flagged: record.earlyLeaveMinutes > 0 ||
               record.clockOutLocationValid == false,
+        )
+      else if (pendingOut != null)
+        _LogRow(
+          time: Clock.hm(pendingOut.occurredAt, tz),
+          event: 'Clock Out',
+          detail: pendingOut.note,
+          pending: true,
         ),
-      _LogRow(
-        time: Clock.hm(record.clockInAt!, tz),
-        event: 'Clock In',
-        detail: [
-          if (record.lateMinutes > 0)
-            'Late ${Clock.duration(record.lateMinutes)}',
-          if (record.clockInDistanceM != null)
-            '${formatDistance(record.clockInDistanceM!)} from office',
-        ].join(' · '),
-        flagged: record.lateMinutes > 0,
-      ),
+      if (record?.clockInAt != null)
+        _LogRow(
+          time: Clock.hm(record!.clockInAt!, tz),
+          event: 'Clock In',
+          detail: [
+            if (record.lateMinutes > 0)
+              'Late ${Clock.duration(record.lateMinutes)}',
+            if (record.clockInDistanceM != null)
+              '${formatDistance(record.clockInDistanceM!)} from office',
+          ].join(' · '),
+          flagged: record.lateMinutes > 0,
+        )
+      else if (pendingIn != null)
+        _LogRow(
+          time: Clock.hm(pendingIn.occurredAt, tz),
+          event: 'Clock In',
+          detail: pendingIn.note,
+          pending: true,
+        ),
     ];
     return Column(
       children: [
@@ -326,6 +347,7 @@ class _LogRow extends StatelessWidget {
     required this.event,
     required this.detail,
     this.flagged = false,
+    this.pending = false,
   });
 
   final String time;
@@ -334,6 +356,7 @@ class _LogRow extends StatelessWidget {
 
   /// Late, early leave, or outside the area: the time is shown in red.
   final bool flagged;
+  final bool pending;
 
   @override
   Widget build(BuildContext context) {
@@ -357,7 +380,16 @@ class _LogRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(event, style: theme.textTheme.titleMedium),
+                Row(
+                  children: [
+                    Flexible(
+                        child: Text(event, style: theme.textTheme.titleMedium)),
+                    if (pending) ...[
+                      const SizedBox(width: 8),
+                      const StatusChip('Pending', tone: StatusTone.warning),
+                    ],
+                  ],
+                ),
                 if (detail.isNotEmpty)
                   Text(
                     detail,
@@ -418,8 +450,30 @@ class _AttendanceLogScreenState extends State<AttendanceLogScreen> {
     }
   }
 
+  TodayStatus? _maybeToday(BuildContext context) {
+    try {
+      return context.watch<TodayCubit>().state.valueOrPrevious;
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final todayStatus = _maybeToday(context);
+    final pendingItems = [
+      if (todayStatus?.schedule.pendingClockOut case final out?)
+        (label: 'Clock Out', item: out),
+      if (todayStatus?.schedule.pendingClockIn case final ci?)
+        (label: 'Clock In', item: ci),
+    ];
+    final showPending = pendingItems.isNotEmpty &&
+        pendingItems.any((entry) {
+          final parsed = DateTime.tryParse(entry.item.date);
+          return parsed != null &&
+              !parsed.isBefore(_range.start) &&
+              !parsed.isAfter(_range.end);
+        });
     return BlocProvider(
       key: ValueKey(_range),
       create: (context) =>
@@ -444,6 +498,20 @@ class _AttendanceLogScreenState extends State<AttendanceLogScreen> {
                           textAlign: TextAlign.center),
                     )),
               ),
+              if (showPending)
+                for (final entry in pendingItems)
+                  ListTile(
+                    leading: const Icon(Icons.schedule_send_outlined),
+                    title: Text(
+                        '${entry.label} · ${Clock.date(entry.item.date)}'),
+                    subtitle: Text(
+                      '${Clock.hm(entry.item.occurredAt, todayStatus!.schedule.timezone)} · ${entry.item.note}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing:
+                        const StatusChip('Pending', tone: StatusTone.warning),
+                  ),
               if (cubit.state.valueOrPrevious case final records?)
                 Padding(
                     padding: const EdgeInsets.all(16),
@@ -460,7 +528,7 @@ class _AttendanceLogScreenState extends State<AttendanceLogScreen> {
                 child: AsyncView(
                   value: cubit.state,
                   onRetry: cubit.load,
-                  builder: (records) => records.isEmpty
+                  builder: (records) => records.isEmpty && !showPending
                       ? ListView(
                           children: const [
                             EmptyView(
@@ -470,14 +538,16 @@ class _AttendanceLogScreenState extends State<AttendanceLogScreen> {
                             ),
                           ],
                         )
-                      : ListView.separated(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          itemCount: records.length,
-                          separatorBuilder: (_, __) =>
-                              const Divider(height: 1, indent: 16),
-                          itemBuilder: (_, index) =>
-                              _HistoryTile(record: records[index]),
-                        ),
+                      : records.isEmpty
+                          ? ListView()
+                          : ListView.separated(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              itemCount: records.length,
+                              separatorBuilder: (_, __) =>
+                                  const Divider(height: 1, indent: 16),
+                              itemBuilder: (_, index) =>
+                                  _HistoryTile(record: records[index]),
+                            ),
                 ),
               )),
             ]),

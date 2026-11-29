@@ -232,11 +232,15 @@ class _ShiftCard extends StatelessWidget {
               Clock.toZone(schedule.startsAt!, tz).day;
       final status = record?.clockOutAt != null
           ? 'You clocked out at ${Clock.hm(record!.clockOutAt!, tz)} ($utc)'
-          : record?.clockInAt != null
-              ? 'You have clocked in at ${Clock.hm(record!.clockInAt!, tz)} ($utc)'
-              : next.action == null
-                  ? next.label
-                  : 'You have not clocked in yet';
+          : schedule.pendingClockOut != null
+              ? 'Clocked out at ${Clock.hm(schedule.pendingClockOut!.occurredAt, tz)} ($utc) · Pending approval'
+              : record?.clockInAt != null
+                  ? 'You have clocked in at ${Clock.hm(record!.clockInAt!, tz)} ($utc)'
+                  : schedule.pendingClockIn != null
+                      ? 'Clocked in at ${Clock.hm(schedule.pendingClockIn!.occurredAt, tz)} ($utc) · Pending approval'
+                      : next.action == null
+                          ? next.label
+                          : 'You have not clocked in yet';
 
       body = Padding(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),

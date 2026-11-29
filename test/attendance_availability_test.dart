@@ -59,6 +59,62 @@ void main() {
             .action,
         isNull);
   });
+  test('pending clock-in disables clock-in and enables clock-out (Opsi A)', () {
+    final withPendingIn = TodaySchedule.fromJson({
+      'date': '2026-11-28',
+      'timezone': 'Asia/Jakarta',
+      'status': 'SCHEDULED',
+      'startsAt': start.toIso8601String(),
+      'endsAt': end.toIso8601String(),
+      'clockInOpensAt':
+          start.subtract(const Duration(hours: 1)).toIso8601String(),
+      'clockInClosesAt': start.add(const Duration(hours: 2)).toIso8601String(),
+      'clockOutOpensAt': end.subtract(const Duration(hours: 1)).toIso8601String(),
+      'clockOutClosesAt': end.add(const Duration(hours: 4)).toIso8601String(),
+      'pendingClockIn': {
+        'id': 'req-in',
+        'action': 'CLOCK_IN',
+        'date': '2026-11-28',
+        'occurredAt': start.toIso8601String(),
+        'note': 'Client site',
+        'approvalId': 'apr-in',
+      },
+    });
+    final todayPendingIn = TodayStatus(withPendingIn, null);
+    expect(todayPendingIn.needsClockIn, isFalse);
+    expect(todayPendingIn.needsClockOut, isTrue);
+    expect(todayPendingIn.next(start.add(const Duration(hours: 1))).action,
+        ClockAction.clockOut);
+
+    final withBothPending = TodaySchedule.fromJson({
+      'date': '2026-11-28',
+      'timezone': 'Asia/Jakarta',
+      'status': 'SCHEDULED',
+      'startsAt': start.toIso8601String(),
+      'endsAt': end.toIso8601String(),
+      'clockOutClosesAt': end.add(const Duration(hours: 4)).toIso8601String(),
+      'pendingClockIn': {
+        'id': 'req-in',
+        'action': 'CLOCK_IN',
+        'date': '2026-11-28',
+        'occurredAt': start.toIso8601String(),
+        'note': 'Client site',
+      },
+      'pendingClockOut': {
+        'id': 'req-out',
+        'action': 'CLOCK_OUT',
+        'date': '2026-11-28',
+        'occurredAt': end.toIso8601String(),
+        'note': 'Heading home',
+      },
+    });
+    final todayDone = TodayStatus(withBothPending, null);
+    expect(todayDone.needsClockIn, isFalse);
+    expect(todayDone.needsClockOut, isFalse);
+    expect(todayDone.done, isTrue);
+    expect(todayDone.next(end).action, isNull);
+    expect(todayDone.next(end).label, 'Clock-out pending approval');
+  });
   for (final early in [true, false]) {
     testWidgets(
         'early-out warning visible=$early without blocking confirmation',

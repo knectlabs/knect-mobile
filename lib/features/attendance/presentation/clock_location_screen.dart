@@ -198,16 +198,18 @@ class _ClockLocationScreenState extends State<ClockLocationScreen> {
       }
     }
     if (submission?.pending == true && mounted) {
-      await showKnectDialog(
-        context,
-        icon: Icons.schedule_send_outlined,
-        title: 'Sent for approval',
-        message:
-            'Your attendance was sent to your manager. It is recorded once approved.',
-        primaryLabel: 'Got it',
-        barrierDismissible: false,
-      );
-      if (mounted) navigator.pop(true);
+      unawaited(navigator.pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => ClockResultScreen.pending(
+            action: widget.action,
+            schedule: widget.schedule,
+            submission: submission!,
+            note: note,
+            distanceMeters: _distance,
+          ),
+        ),
+        result: true,
+      ));
       return;
     }
     final record = submission?.record;

@@ -19,10 +19,13 @@ class TodayStatus {
   final TodaySchedule schedule;
   final AttendanceRecord? record;
 
-  bool get needsClockIn => schedule.scheduled && record?.clockInAt == null;
-  bool get needsClockOut =>
-      record?.clockInAt != null && record?.clockOutAt == null;
-  bool get done => record?.clockOutAt != null;
+  bool get hasClockIn =>
+      record?.clockInAt != null || schedule.pendingClockIn != null;
+  bool get hasClockOut =>
+      record?.clockOutAt != null || schedule.pendingClockOut != null;
+  bool get needsClockIn => schedule.scheduled && !hasClockIn;
+  bool get needsClockOut => hasClockIn && !hasClockOut;
+  bool get done => hasClockOut;
 
   /// Whether [now] is inside the window for the pending action. The API
   /// enforces the same windows; this only avoids offering a doomed action.
@@ -59,6 +62,8 @@ class TodayStatus {
         'Clock-in closed · request a correction',
       null when pending == ClockAction.clockOut =>
         'Clock-out closed · request a correction',
+      null when done && schedule.pendingClockOut != null =>
+        'Clock-out pending approval',
       null => done ? 'Done for today' : 'Nothing to record',
     };
     return (action: action, label: label);

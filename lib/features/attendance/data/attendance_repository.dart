@@ -28,7 +28,13 @@ class TodaySchedule {
         clockOutClosesAt = json.timeOrNull('clockOutClosesAt'),
         office = json['office'] is Map
             ? AttendanceOffice.fromJson(json.obj('office'))
-            : null;
+            : null,
+        pendingClockIn = json.objOrNull('pendingClockIn') == null
+            ? null
+            : PendingClockSummary.fromJson(json.obj('pendingClockIn')),
+        pendingClockOut = json.objOrNull('pendingClockOut') == null
+            ? null
+            : PendingClockSummary.fromJson(json.obj('pendingClockOut'));
 
   final String outsideLocationAttendancePolicy;
   final bool faceVerificationRequired;
@@ -49,6 +55,25 @@ class TodaySchedule {
 
   /// Office whose geofence applies; previewed on the map, decided by the API.
   final AttendanceOffice? office;
+  final PendingClockSummary? pendingClockIn;
+  final PendingClockSummary? pendingClockOut;
+}
+
+class PendingClockSummary {
+  PendingClockSummary.fromJson(Json json)
+      : id = json.str('id'),
+        action = json.str('action'),
+        date = json.str('date'),
+        occurredAt = DateTime.parse(json.str('occurredAt')),
+        note = json.str('note'),
+        approvalId = json.strOrNull('approvalId');
+
+  final String id;
+  final String action;
+  final String date;
+  final DateTime occurredAt;
+  final String note;
+  final String? approvalId;
 }
 
 class AttendanceOffice {
@@ -137,10 +162,22 @@ enum ClockAction { clockIn, clockOut }
 class ClockSubmission {
   ClockSubmission.fromJson(Json json)
       : pending = json.str('status') == 'PENDING',
+        pendingNote = json.str('status') == 'PENDING'
+            ? json.strOrNull('note')
+            : null,
+        pendingOccurredAt = json.str('status') == 'PENDING'
+            ? json.timeOrNull('occurredAt')
+            : null,
+        pendingDate = json.str('status') == 'PENDING'
+            ? json.strOrNull('date')
+            : null,
         record = json.str('status') == 'PENDING'
             ? null
             : AttendanceRecord.fromJson(json);
   final bool pending;
+  final String? pendingNote;
+  final DateTime? pendingOccurredAt;
+  final String? pendingDate;
   final AttendanceRecord? record;
 }
 

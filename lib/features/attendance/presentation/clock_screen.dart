@@ -36,12 +36,12 @@ Future<void> openClock(BuildContext context, ClockAction action) async {
   final today = context.read<TodayCubit>();
   final schedule = today.state.valueOrPrevious?.schedule;
   if (schedule == null) return;
-  final done = await Navigator.of(context, rootNavigator: true).push<bool>(
+  await Navigator.of(context, rootNavigator: true).push<bool>(
     MaterialPageRoute(
       builder: (_) => ClockLocationScreen(action: action, schedule: schedule),
     ),
   );
-  if (done == true) await today.load();
+  if (!today.isClosed) await today.load();
 }
 
 String _verb(ClockAction action) =>

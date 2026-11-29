@@ -239,15 +239,21 @@ void main() {
 
       expect(find.byKey(const Key('clock.confirm')), findsNothing);
       expect(repository.clockCalls, 1);
-      expect(find.text('Sent for approval'), findsOneWidget);
-      await tester.tap(find.text('Got it'));
+      expect(find.text('Clock in pending'), findsOneWidget);
+      expect(find.text('Pending'), findsOneWidget);
+      expect(find.text('Visiting client'), findsOneWidget);
+      await tester.tap(find.text('Back to home'));
       await tester.pumpAndSettle();
       expect(results, [true]);
     });
 
-    testWidgets('pending submission shows the approval dialog and closes flow',
+    testWidgets('pending submission shows the pending result screen and closes flow',
         (tester) async {
-      repository.submission = ClockSubmission.fromJson({'status': 'PENDING'});
+      repository.submission = ClockSubmission.fromJson({
+        'status': 'PENDING',
+        'note': 'Outside office',
+        'occurredAt': '2026-11-27T01:00:00Z',
+      });
       final results = <Object?>[];
       await openFlow(tester, _schedule(), results: results);
 
@@ -257,8 +263,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(repository.clockCalls, 1);
-      expect(find.text('Sent for approval'), findsOneWidget);
-      await tester.tap(find.text('Got it'));
+      expect(find.text('Clock in pending'), findsOneWidget);
+      expect(find.text('Pending'), findsOneWidget);
+      await tester.tap(find.text('Back to home'));
       await tester.pumpAndSettle();
       expect(results, [true]);
       expect(find.byType(ClockLocationScreen), findsNothing);
