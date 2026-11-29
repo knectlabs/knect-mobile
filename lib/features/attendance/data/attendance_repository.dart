@@ -9,7 +9,8 @@ import '../domain/liveness.dart';
 class TodaySchedule {
   TodaySchedule.fromJson(Json json)
       : outsideLocationAttendancePolicy =
-            json.strOrNull('outsideLocationAttendancePolicy') ?? 'BLOCK',
+            json.strOrNull('outsideLocationAttendancePolicy') ??
+                'ALLOW_WITH_APPROVAL',
         faceVerificationRequired = json['faceVerificationRequired'] == true,
         faceReferenceReady = json['faceReferenceReady'] == true,
         livenessRequired = json['livenessRequired'] == true,

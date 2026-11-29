@@ -29,6 +29,7 @@ class _ClockSelfieScreenState extends State<ClockSelfieScreen>
   late final _note = TextEditingController(text: widget.outsideNote);
   String? _phase;
   ApiFailure? _failure;
+  bool _flashOn = false;
 
   bool get _noteRequired =>
       widget.outsideNote != null &&
@@ -81,7 +82,10 @@ class _ClockSelfieScreenState extends State<ClockSelfieScreen>
         await controller.dispose();
         return;
       }
-      setState(() => _camera = controller);
+      setState(() {
+        _camera = controller;
+        _flashOn = false;
+      });
     } on CameraException catch (error) {
       if (!mounted) return;
       setState(() => _cameraError = switch (error.code) {
@@ -92,6 +96,9 @@ class _ClockSelfieScreenState extends State<ClockSelfieScreen>
             'NoCamera' => 'No camera found on this device.',
             _ => 'The camera could not start. Try again.',
           });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _cameraError = 'The camera could not start. Try again.');
     }
   }
 
@@ -147,6 +154,18 @@ class _ClockSelfieScreenState extends State<ClockSelfieScreen>
     }
   }
 
+  Future<void> _toggleFlash() async {
+    final camera = _camera;
+    if (camera == null || !camera.value.isInitialized) return;
+    final next = !_flashOn;
+    try {
+      await camera.setFlashMode(next ? FlashMode.torch : FlashMode.off);
+      if (mounted) setState(() => _flashOn = next);
+    } catch (_) {
+      // Front cameras without a flash unit ignore flash mode changes.
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -160,11 +179,44 @@ class _ClockSelfieScreenState extends State<ClockSelfieScreen>
             child: Stack(
               children: [
                 Positioned.fill(child: _preview(context)),
-                if (_camera != null)
+                if (_camera != null) ...[
                   const Positioned.fill(
                     child: IgnorePointer(
                         child: CustomPaint(painter: _FaceGuidePainter())),
                   ),
+                  Positioned(
+                    top: 12,
+                    left: 16,
+                    right: 16,
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.55),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: const Text(
+                          'Position your face inside the oval',
+                          style: TextStyle(color: Colors.white, fontSize: 12),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: 14,
+                    bottom: 14,
+                    child: IconButton(
+                      tooltip: _flashOn ? 'Turn off flash' : 'Turn on flash',
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.black.withValues(alpha: 0.55),
+                        foregroundColor: Colors.white,
+                      ),
+                      onPressed: busy ? null : _toggleFlash,
+                      icon: Icon(_flashOn ? Icons.flash_on : Icons.flash_off),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -177,6 +229,12 @@ class _ClockSelfieScreenState extends State<ClockSelfieScreen>
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (widget.action == ClockAction.clockOut)
+                    EarlyClockOutNotice(
+                      endsAt: widget.schedule.endsAt,
+                      now: DateTime.now(),
+                      timezone: widget.schedule.timezone,
+                    ),
                   TextField(
                     key: const Key('clock.note'),
                     controller: _note,

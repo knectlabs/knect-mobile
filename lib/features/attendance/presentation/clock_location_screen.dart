@@ -107,17 +107,23 @@ class _ClockLocationScreenState extends State<ClockLocationScreen> {
     }
     final distance = _distance;
     final office = _office;
+    final needsSelfie = widget.schedule.faceVerificationRequired ||
+        widget.schedule.livenessRequired;
     String? note;
+    var confirmedOutside = false;
     if (distance != null && office != null && distance > office.radiusMeters) {
       final result = await showModalBottomSheet<_OutOfRangeResult>(
         context: context,
         isScrollControlled: true,
+        useSafeArea: true,
         showDragHandle: true,
         builder: (_) => ClockOutsideLocationSheet(
           action: widget.action,
           distance: distance,
           office: office,
           policy: widget.schedule.outsideLocationAttendancePolicy,
+          endsAt: widget.schedule.endsAt,
+          timezone: widget.schedule.timezone,
         ),
       );
       if (!mounted || result == null) return;
@@ -126,47 +132,42 @@ class _ClockLocationScreenState extends State<ClockLocationScreen> {
         return;
       }
       note = result.note;
+      confirmedOutside = true;
     }
     final navigator = Navigator.of(context);
-    final confirmed = await showKnectBottomSheet<bool>(context,
-        title: '${_verb(widget.action)} confirmation',
-        child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (widget.action == ClockAction.clockOut)
-                EarlyClockOutNotice(
-                    endsAt: widget.schedule.endsAt,
-                    now: DateTime.now(),
-                    timezone: widget.schedule.timezone),
-              _LocationSummary(
-                  position: _position!, distance: distance, office: office),
-              if (office != null)
-                Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Text(
-                        '${office.name} · Office radius ${office.radiusMeters.round()} m')),
-              if (note != null)
-                Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Text('Notes: $note')),
-              const SizedBox(height: 16),
-              Builder(
-                  builder: (sheetContext) => FilledButton(
-                      key: const Key('clock.confirm'),
-                      onPressed: () => Navigator.pop(sheetContext, true),
-                      child: Text(widget.schedule.livenessRequired
-                          ? 'Continue to liveness check'
-                          : widget.schedule.faceVerificationRequired
-                              ? 'Continue to selfie'
-                              : 'Submit attendance'))),
-            ]));
-    if (!mounted || confirmed != true) return;
+    if (!needsSelfie && !confirmedOutside) {
+      final confirmed = await showKnectBottomSheet<bool>(context,
+          title: '${_verb(widget.action)} confirmation',
+          child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (widget.action == ClockAction.clockOut)
+                  EarlyClockOutNotice(
+                      endsAt: widget.schedule.endsAt,
+                      now: DateTime.now(),
+                      timezone: widget.schedule.timezone),
+                _LocationSummary(
+                    position: _position!, distance: distance, office: office),
+                if (office != null)
+                  Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Text(
+                          '${office.name} · Office radius ${office.radiusMeters.round()} m')),
+                const SizedBox(height: 16),
+                Builder(
+                    builder: (sheetContext) => FilledButton(
+                        key: const Key('clock.confirm'),
+                        onPressed: () => Navigator.pop(sheetContext, true),
+                        child: const Text('Submit attendance'))),
+              ]));
+      if (!mounted || confirmed != true) return;
+    }
     ClockSubmission? submission;
-    if (widget.schedule.livenessRequired) {
+    if (needsSelfie) {
       submission = await navigator.push<ClockSubmission>(
         MaterialPageRoute(
-          builder: (_) => ClockLivenessScreen(
+          builder: (_) => ClockSelfieScreen(
             action: widget.action,
             schedule: widget.schedule,
             position: _position!,
@@ -174,7 +175,7 @@ class _ClockLocationScreenState extends State<ClockLocationScreen> {
           ),
         ),
       );
-    } else if (!widget.schedule.faceVerificationRequired) {
+    } else {
       setState(() => _submitting = true);
       try {
         final position = _position!;
@@ -195,17 +196,6 @@ class _ClockLocationScreenState extends State<ClockLocationScreen> {
       } finally {
         if (mounted) setState(() => _submitting = false);
       }
-    } else {
-      submission = await navigator.push<ClockSubmission>(
-        MaterialPageRoute(
-          builder: (_) => ClockSelfieScreen(
-            action: widget.action,
-            schedule: widget.schedule,
-            position: _position!,
-            outsideNote: note,
-          ),
-        ),
-      );
     }
     if (submission?.pending == true && mounted) {
       await showKnectDialog(
@@ -485,17 +475,22 @@ class _OutOfRangeResult {
 }
 
 class ClockOutsideLocationSheet extends StatefulWidget {
-  const ClockOutsideLocationSheet(
-      {required this.action,
-      required this.distance,
-      required this.office,
-      required this.policy,
-      super.key});
+  const ClockOutsideLocationSheet({
+    required this.action,
+    required this.distance,
+    required this.office,
+    required this.policy,
+    this.endsAt,
+    this.timezone,
+    super.key,
+  });
 
   final ClockAction action;
   final double distance;
   final AttendanceOffice office;
   final String policy;
+  final DateTime? endsAt;
+  final String? timezone;
 
   @override
   State<ClockOutsideLocationSheet> createState() => _OutOfRangeSheetState();
@@ -519,85 +514,169 @@ class _OutOfRangeSheetState extends State<ClockOutsideLocationSheet> {
         '${formatDistance(widget.distance)} from ${widget.office.name}';
     final radius = formatDistance(widget.office.radiusMeters);
     final colors = theme.colorScheme;
+    final verb = widget.action == ClockAction.clockIn ? 'clock in' : 'clock out';
     final message = noteRequired
-        ? 'Add a note to send this attendance for manager approval.'
+        ? 'Your location is outside ${widget.office.name}. You can still $verb with mandatory notes for manager approval.'
         : canContinue
             ? 'You can continue. Your attendance will be marked as outside the office area.'
             : 'Move closer to ${widget.office.name} and check your location again.';
-    return KnectBottomSheet(
-      title: 'You are out of range',
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(message,
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(color: colors.onSurfaceVariant)),
-          const SizedBox(height: 24),
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            decoration: BoxDecoration(
-              color: colors.surfaceContainer,
-              borderRadius: BorderRadius.circular(KnectRadius.card),
-            ),
-            child: Row(children: [
-              Expanded(
-                  child: _RangeFact(
-                      label: 'Your distance',
-                      value: formatDistance(widget.distance),
-                      emphasis: colors.error)),
-              Container(width: 1, height: 32, color: colors.outlineVariant),
-              Expanded(
-                  child: _RangeFact(label: 'Allowed radius', value: radius)),
-            ]),
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding:
+            EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * .88,
           ),
-          const SizedBox(height: 8),
-          Text(where,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: colors.onSurfaceVariant)),
-          if (noteRequired) ...[
-            const SizedBox(height: 20),
-            TextField(
-              key: const Key('clock.outsideNote'),
-              controller: _note,
-              maxLength: 500,
-              minLines: 1,
-              maxLines: 3,
-              textCapitalization: TextCapitalization.sentences,
-              onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(
-                labelText: 'Notes *',
-                hintText: 'e.g. Meeting at the client office',
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 0, 20, 4),
+                child: Row(
+                  children: [
+                    IconButton(
+                      key: const Key('clock.outsideClose'),
+                      tooltip: 'Close',
+                      style: IconButton.styleFrom(
+                        foregroundColor: colors.onSurfaceVariant,
+                        minimumSize: const Size(44, 44),
+                      ),
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.close, size: 22),
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        'You are out of range',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
-          const SizedBox(height: 20),
-          if (canContinue)
-            FilledButton(
-              onPressed: noteRequired && _note.text.trim().isEmpty
-                  ? null
-                  : () => Navigator.pop(
-                      context, _OutOfRangeResult.proceed(_note.text.trim())),
-              child: Text(widget.action == ClockAction.clockIn
-                  ? 'Continue Clock In'
-                  : 'Continue Clock Out'),
-            )
-          else
-            FilledButton(
-              onPressed: () =>
-                  Navigator.pop(context, const _OutOfRangeResult.recheck()),
-              child: const Text('Recheck location'),
-            ),
-          if (canContinue) ...[
-            const SizedBox(height: 4),
-            TextButton(
-              onPressed: () =>
-                  Navigator.pop(context, const _OutOfRangeResult.recheck()),
-              child: const Text('Recheck location'),
-            ),
-          ],
-        ],
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(
+                      KnectSpacing.xl, 12, KnectSpacing.xl, 24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 72,
+                          height: 72,
+                          decoration: BoxDecoration(
+                            color: colors.errorContainer.withValues(alpha: 0.6),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.wrong_location_outlined,
+                            size: 34,
+                            color: colors.error,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        message,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      Container(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        decoration: BoxDecoration(
+                          color: colors.surfaceContainer,
+                          borderRadius: BorderRadius.circular(KnectRadius.card),
+                        ),
+                        child: Row(children: [
+                          Expanded(
+                              child: _RangeFact(
+                                  label: 'Your distance',
+                                  value: formatDistance(widget.distance),
+                                  emphasis: colors.error)),
+                          Container(
+                              width: 1,
+                              height: 32,
+                              color: colors.outlineVariant),
+                          Expanded(
+                              child: _RangeFact(
+                                  label: 'Allowed radius', value: radius)),
+                        ]),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(where,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodySmall
+                              ?.copyWith(color: colors.onSurfaceVariant)),
+                      if (widget.action == ClockAction.clockOut &&
+                          widget.endsAt != null &&
+                          widget.timezone != null) ...[
+                        const SizedBox(height: 16),
+                        EarlyClockOutNotice(
+                          endsAt: widget.endsAt,
+                          now: DateTime.now(),
+                          timezone: widget.timezone!,
+                        ),
+                      ],
+                      if (noteRequired) ...[
+                        const SizedBox(height: 16),
+                        TextField(
+                          key: const Key('clock.outsideNote'),
+                          controller: _note,
+                          maxLength: 500,
+                          minLines: 1,
+                          maxLines: 3,
+                          textCapitalization: TextCapitalization.sentences,
+                          onChanged: (_) => setState(() {}),
+                          decoration: const InputDecoration(
+                            labelText: 'Notes *',
+                            hintText: 'e.g. Meeting at the client office',
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 20),
+                      if (canContinue)
+                        FilledButton(
+                          onPressed: noteRequired && _note.text.trim().isEmpty
+                              ? null
+                              : () => Navigator.pop(
+                                  context,
+                                  _OutOfRangeResult.proceed(
+                                      _note.text.trim())),
+                          child: Text(widget.action == ClockAction.clockIn
+                              ? 'Continue Clock In'
+                              : 'Continue Clock Out'),
+                        )
+                      else
+                        FilledButton(
+                          onPressed: () => Navigator.pop(
+                              context, const _OutOfRangeResult.recheck()),
+                          child: const Text('Recheck location'),
+                        ),
+                      if (canContinue) ...[
+                        const SizedBox(height: 4),
+                        TextButton(
+                          onPressed: () => Navigator.pop(
+                              context, const _OutOfRangeResult.recheck()),
+                          child: const Text('Recheck location'),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

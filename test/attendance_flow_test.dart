@@ -184,11 +184,65 @@ void main() {
           _schedule(faceVerificationRequired: true, faceReferenceReady: true));
 
       await tester.tap(find.byKey(const Key('clock.next')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.byType(ClockSelfieScreen), findsOneWidget);
+      expect(find.byKey(const Key('clock.confirm')), findsNothing);
+      expect(repository.clockCalls, 0);
+    });
+
+    testWidgets(
+        'livenessRequired uses single-capture ClockSelfieScreen without gesture challenges',
+        (tester) async {
+      await openFlow(
+          tester,
+          _schedule(
+              faceVerificationRequired: true,
+              faceReferenceReady: true,
+              livenessRequired: true));
+
+      await tester.tap(find.byKey(const Key('clock.next')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.byType(ClockSelfieScreen), findsOneWidget);
+      expect(find.byType(ClockLivenessScreen), findsNothing);
+      expect(repository.clockCalls, 0);
+    });
+
+    testWidgets(
+        'out-of-range with ALLOW_WITH_APPROVAL closes cleanly and continues directly without double confirmation',
+        (tester) async {
+      geolocator.latitude = -6.21;
+      repository.submission = ClockSubmission.fromJson({'status': 'PENDING'});
+      final results = <Object?>[];
+      await openFlow(tester, _schedule(), results: results);
+
+      await tester.tap(find.byKey(const Key('clock.next')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Continue to selfie'), findsOneWidget);
-      expect(find.text('Submit attendance'), findsNothing);
+      expect(find.text('You are out of range'), findsOneWidget);
+      expect(find.byKey(const Key('clock.outsideClose')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('clock.outsideClose')));
+      await tester.pumpAndSettle();
+      expect(find.text('You are out of range'), findsNothing);
       expect(repository.clockCalls, 0);
+
+      await tester.tap(find.byKey(const Key('clock.next')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+          find.byKey(const Key('clock.outsideNote')), 'Visiting client');
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Continue Clock In'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('clock.confirm')), findsNothing);
+      expect(repository.clockCalls, 1);
+      expect(find.text('Sent for approval'), findsOneWidget);
+      await tester.tap(find.text('Got it'));
+      await tester.pumpAndSettle();
+      expect(results, [true]);
     });
 
     testWidgets('pending submission shows the approval dialog and closes flow',
@@ -238,6 +292,7 @@ TodaySchedule _schedule({
   DateTime? endsAt,
   bool faceVerificationRequired = false,
   bool faceReferenceReady = false,
+  bool livenessRequired = false,
 }) =>
     TodaySchedule.fromJson({
       'date': '2026-11-27',
@@ -247,6 +302,7 @@ TodaySchedule _schedule({
       'outsideLocationAttendancePolicy': 'ALLOW_WITH_APPROVAL',
       'faceVerificationRequired': faceVerificationRequired,
       'faceReferenceReady': faceReferenceReady,
+      'livenessRequired': livenessRequired,
       'office': {
         'name': 'Office',
         'latitude': -6.2,
@@ -287,6 +343,7 @@ class _FakeEmployeeRepository implements EmployeeRepository {
 
 class _FakeGeolocator extends GeolocatorPlatform {
   LocationPermission permission = LocationPermission.whileInUse;
+  double latitude = -6.2;
 
   @override
   Future<bool> isLocationServiceEnabled() async => true;
@@ -301,7 +358,7 @@ class _FakeGeolocator extends GeolocatorPlatform {
   Future<Position> getCurrentPosition(
           {LocationSettings? locationSettings}) async =>
       Position(
-        latitude: -6.2,
+        latitude: latitude,
         longitude: 106.8,
         timestamp: DateTime.utc(2026, 11, 27, 1),
         accuracy: 10,

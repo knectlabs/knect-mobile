@@ -54,11 +54,13 @@ class KnectBottomSheet extends StatelessWidget {
             Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 8, 12),
                 child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: subtitle == null
+                        ? CrossAxisAlignment.center
+                        : CrossAxisAlignment.start,
                     children: [
                       Expanded(
                         child: Padding(
-                          padding: const EdgeInsets.only(top: 10),
+                          padding: EdgeInsets.only(top: subtitle == null ? 0 : 8),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -79,12 +81,11 @@ class KnectBottomSheet extends StatelessWidget {
                       IconButton(
                           tooltip: 'Close',
                           style: IconButton.styleFrom(
-                              backgroundColor:
-                                  theme.colorScheme.surfaceContainerHigh,
-                              minimumSize: const Size(48, 48),
-                              fixedSize: const Size(48, 48)),
+                              foregroundColor:
+                                  theme.colorScheme.onSurfaceVariant,
+                              minimumSize: const Size(44, 44)),
                           onPressed: () => Navigator.pop(context),
-                          icon: const Icon(Icons.close, size: 20)),
+                          icon: const Icon(Icons.close, size: 22)),
                     ])),
             Flexible(
                 child: SingleChildScrollView(
