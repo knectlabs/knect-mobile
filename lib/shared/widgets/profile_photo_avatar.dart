@@ -77,7 +77,7 @@ class _ProfilePhotoAvatarState extends State<ProfilePhotoAvatar> {
           child: Tooltip(
             message: 'View profile photo',
             child: InkWell(
-              borderRadius: BorderRadius.circular(10),
+              customBorder: const CircleBorder(),
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => Scaffold(
                   appBar: AppBar(title: const Text('Profile photo')),
@@ -94,15 +94,13 @@ class _ProfilePhotoAvatarState extends State<ProfilePhotoAvatar> {
                   ))),
                 ),
               )),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surfaceContainer,
-                    borderRadius: BorderRadius.circular(10)),
+              child: ClipOval(
                 child: Image.memory(
                   bytes,
                   width: widget.radius * 2,
                   height: widget.radius * 2,
-                  fit: BoxFit.contain,
+                  fit: BoxFit.cover,
+                  alignment: const Alignment(0, -0.3),
                   errorBuilder: (context, error, stackTrace) =>
                       InitialsAvatar(name: widget.name, radius: widget.radius),
                 ),

@@ -89,8 +89,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(adapter.request!.uri.host, 'current.example');
     expect(find.byType(Image), findsOneWidget);
-    expect(tester.widget<Image>(find.byType(Image)).fit, BoxFit.contain);
-    expect(find.byType(ClipOval), findsNothing);
+    expect(tester.widget<Image>(find.byType(Image)).fit, BoxFit.cover);
+    expect(find.byType(ClipOval), findsOneWidget);
     expect(find.text('RP'), findsNothing);
     await tester.tap(find.byTooltip('View profile photo'));
     await tester.pumpAndSettle();
