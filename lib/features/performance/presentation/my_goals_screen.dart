@@ -288,6 +288,9 @@ class _GoalFormScreenState extends State<_GoalFormScreen> {
             const SizedBox(height: 14),
             TextField(
               key: const Key('goal.description'),
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => FocusScope.of(context).unfocus(),
+              onTapOutside: (_) => FocusScope.of(context).unfocus(),
               controller: _description,
               enabled: !_isEdit,
               minLines: 2,

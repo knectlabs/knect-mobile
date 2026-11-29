@@ -142,6 +142,7 @@ class _ReimbursementFormScreenState extends State<ReimbursementFormScreen> {
       body: AbsorbPointer(
         absorbing: _busy,
         child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: KnectSpacing.page,
           children: [
             Card(
@@ -207,6 +208,11 @@ class _ReimbursementFormScreenState extends State<ReimbursementFormScreen> {
                           const SizedBox(height: KnectSpacing.fieldGap),
                           TextField(
                             key: const Key('reimbursement.description'),
+                            textInputAction: TextInputAction.done,
+                            onSubmitted: (_) =>
+                                FocusScope.of(context).unfocus(),
+                            onTapOutside: (_) =>
+                                FocusScope.of(context).unfocus(),
                             controller: _description,
                             minLines: 3,
                             maxLines: 6,
