@@ -215,17 +215,27 @@ class AttendanceRepository {
   }
 
   Future<List<AttendanceRecord>> history(
-          {int limit = 31, String? from, String? to}) async =>
-      dataList(
-        await _api.dio.get(
-          '/attendance/me/history',
-          queryParameters: {
-            'limit': limit,
-            if (from != null) 'from': from,
-            if (to != null) 'to': to
-          },
-        ),
-      ).map(AttendanceRecord.fromJson).toList();
+      {int limit = 31, String? from, String? to, bool allPages = false}) async {
+    final records = <AttendanceRecord>[];
+    var page = 1;
+    while (true) {
+      final response =
+          await _api.dio.get('/attendance/me/history', queryParameters: {
+        'limit': limit,
+        'page': page,
+        if (from != null) 'from': from,
+        if (to != null) 'to': to
+      });
+      final rows = dataList(response).map(AttendanceRecord.fromJson).toList();
+      records.addAll(rows);
+      final body = response.data;
+      final meta = body is Map ? body['meta'] : null;
+      final pages = meta is Map ? meta['totalPages'] : null;
+      if (!allPages || rows.isEmpty || pages is! num || page >= pages) break;
+      page++;
+    }
+    return records;
+  }
 
   /// Attendance on [date] (`YYYY-MM-DD`) visible to the caller; managers see
   /// their direct reports.

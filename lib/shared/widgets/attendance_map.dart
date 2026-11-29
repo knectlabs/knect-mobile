@@ -116,7 +116,7 @@ class AttendanceMapState extends State<AttendanceMap> {
     final office = widget.office;
     final radius = widget.radiusMeters;
     return GoogleMap(
-      colorScheme: MapColorScheme.followSystem,
+      colorScheme: MapColorScheme.light,
       initialCameraPosition: CameraPosition(target: center._latLng, zoom: 17),
       onMapCreated: (controller) {
         _controller = controller;

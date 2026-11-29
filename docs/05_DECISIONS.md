@@ -286,3 +286,11 @@ Distribution for the user's ARM64 Android phone uses flutter build apk --release
 ## Neutral surfaces and Home structure (2026-11-29)
 
 The user reported excessive dark purple and a Home layout that had drifted from the Talenta reference. Both themes now use neutral gray page/card surfaces, with violet reserved for primary actions and selection. Home's full violet greeting band and violet shortcut tiles are replaced with neutral surfaces and readable text; avatar fallbacks are neutral. The schedule card restores its bottom Live Attendance link and uses a more restrained clock size. Live Attendance and its location/selfie step headers use the same neutral surfaces and theme-aware status-bar contrast. System light/dark selection is preserved. No attendance permissions or rules changed.
+
+## Light-only mobile and shared date-range calendar (2026-11-29)
+
+At the user's request, the app now always uses the light theme, including when Android is in dark mode. Native Google Maps uses its light color scheme as well. Live Attendance uses one safe-area header with consistent page gutters, a minimum 56 dp header and clear spacing between the clock, schedule card and log heading.
+
+All implemented date entry points use the same calendar grid, month navigation, selected-day treatment, Today shortcut and explicit Submit. Single-date forms retain single selection. Attendance Log and leave requests use the range mode: tap start/end or drag across days, including reverse drags. Month navigation preserves the start anchor for cross-month ranges. Bounds and cancel/submit semantics are retained. Both leave-date fields open the same range picker and update both endpoints together.
+
+Attendance Log sends inclusive from/to dates and reads all API pages for the selected range; it no longer silently truncates a long range at 100 rows. No backend contract, schema or attendance rule changed.

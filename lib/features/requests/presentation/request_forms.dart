@@ -241,6 +241,20 @@ class _LeaveFormScreenState extends State<LeaveFormScreen> {
     super.dispose();
   }
 
+  Future<void> _pickDates(DateTime today) async {
+    final start = _start ?? today.add(const Duration(days: 1));
+    final selected = await showKnectDateRangePicker(context,
+        initial: DateTimeRange(start: start, end: _end ?? start),
+        first: today.subtract(const Duration(days: 30)),
+        last: today.add(const Duration(days: 365)));
+    if (selected != null && mounted) {
+      setState(() {
+        _start = selected.start;
+        _end = selected.end;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final today = Clock.today(_timezoneOf(context));
@@ -313,36 +327,13 @@ class _LeaveFormScreenState extends State<LeaveFormScreen> {
                 label: 'Start date',
                 icon: Icons.event_outlined,
                 value: _start == null ? null : Clock.date(_start!),
-                onTap: () async {
-                  final picked = await showKnectDatePicker(
-                    context,
-                    initial: _start ?? today.add(const Duration(days: 1)),
-                    first: today.subtract(const Duration(days: 30)),
-                    last: today.add(const Duration(days: 365)),
-                  );
-                  if (picked != null) {
-                    setState(() {
-                      _start = picked;
-                      if (_end == null || _end!.isBefore(picked)) _end = picked;
-                    });
-                  }
-                },
+                onTap: () => _pickDates(today),
               ),
               _PickerField(
                 label: 'End date',
                 icon: Icons.event_outlined,
                 value: _end == null ? null : Clock.date(_end!),
-                onTap: () async {
-                  final first =
-                      _start ?? today.subtract(const Duration(days: 30));
-                  final picked = await showKnectDatePicker(
-                    context,
-                    initial: _end ?? first,
-                    first: first,
-                    last: today.add(const Duration(days: 365)),
-                  );
-                  if (picked != null) setState(() => _end = picked);
-                },
+                onTap: () => _pickDates(today),
               ),
               _ReasonField(_reason),
               RequestAttachmentsField(

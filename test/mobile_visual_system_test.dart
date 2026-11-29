@@ -13,6 +13,7 @@ import 'package:knect_mobile/features/attendance/presentation/clock_screen.dart'
 import 'package:knect_mobile/core/config/app_config.dart';
 import 'package:knect_mobile/core/network/api_client.dart';
 import 'package:knect_mobile/core/theme/knect_tokens.dart';
+import 'package:knect_mobile/core/time/format.dart';
 import 'package:knect_mobile/features/announcements/presentation/announcement_detail_screen.dart';
 import 'package:knect_mobile/features/auth/application/auth_cubit.dart';
 import 'package:knect_mobile/features/auth/domain/auth_models.dart';
@@ -197,6 +198,41 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
   }
+  testWidgets('leave uses one range calendar to fill both dates',
+      (tester) async {
+    await _pump(tester);
+    await tester.tap(find.byKey(const Key('home.app.Time Off')));
+    await tester.pumpAndSettle();
+    await tester.tap(find
+        .ancestor(of: find.text('Start date'), matching: find.byType(InkWell))
+        .first);
+    await tester.pumpAndSettle();
+    expect(find.text('Select date range'), findsOneWidget);
+    await tester.tap(find.text('10'));
+    await tester.pump();
+    await tester.tap(find.text('15'));
+    await tester.pump();
+    await tester.ensureVisible(find.text('Submit'));
+    await tester.tap(find.text('Submit'));
+    await tester.pumpAndSettle();
+    final month = Clock.today('Asia/Jakarta').add(const Duration(days: 1));
+    expect(find.text(Clock.date(DateTime(month.year, month.month, 10))),
+        findsOneWidget);
+    expect(find.text(Clock.date(DateTime(month.year, month.month, 15))),
+        findsOneWidget);
+    await tester.tap(find
+        .ancestor(of: find.text('End date'), matching: find.byType(InkWell))
+        .first);
+    await tester.pumpAndSettle();
+    expect(find.text('Select date range'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text(Clock.date(DateTime(month.year, month.month, 15))),
+        findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('request validation and date sheet preserve the form',
       (tester) async {
     await _pump(tester);
@@ -209,7 +245,7 @@ void main() {
         .ancestor(of: find.text('Date').first, matching: find.byType(InkWell))
         .first);
     await tester.pumpAndSettle();
-    expect(find.byType(CalendarDatePicker), findsOneWidget);
+    expect(find.text('Select date'), findsOneWidget);
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
     expect(find.text('Request overtime'), findsOneWidget);
@@ -219,6 +255,10 @@ void main() {
 
   testWidgets('attendance history changes month and shows empty history',
       (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await _pump(tester);
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -220));
     await tester.pumpAndSettle();
@@ -226,7 +266,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No attendance yet'), findsOneWidget);
     expect(find.text('0 attendance records'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('attendance.dateRange')));
+    await tester.pumpAndSettle();
+    expect(find.text('Select date range'), findsOneWidget);
     await tester.tap(find.byTooltip('Previous month'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1'));
+    await tester.tap(find.text('15'));
+    await tester.pump();
+    await _capture(tester, 'attendance-date-range');
+    await tester.tap(find.text('Submit'));
     await tester.pumpAndSettle();
     expect(find.text('No attendance yet'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -484,7 +533,8 @@ void main() {
     }
   });
 
-  testWidgets('sign in follows the device dark mode', (tester) async {
+  testWidgets('sign in stays light when the device uses dark mode',
+      (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.resetPhysicalSize);
@@ -495,7 +545,7 @@ void main() {
     expect(
         Theme.of(tester.element(find.text('Sign in to your account')))
             .brightness,
-        Brightness.dark);
+        Brightness.light);
     expect(tester.takeException(), isNull);
     await _capture(tester, 'login');
   });

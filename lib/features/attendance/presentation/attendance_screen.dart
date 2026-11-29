@@ -10,6 +10,7 @@ import '../../../core/async/async_value.dart';
 import '../../../core/geo/distance.dart';
 import '../../../core/time/format.dart';
 import '../../../shared/widgets/navigation.dart';
+import '../../../shared/widgets/knect_date_picker.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../auth/application/auth_cubit.dart';
 import '../../shell/signed_in_scope.dart';
@@ -40,51 +41,32 @@ class AttendanceScreen extends StatelessWidget {
           child: ListView(
             padding: EdgeInsets.zero,
             children: [
-              Stack(
-                children: [
-                  // Header extends behind the top of the schedule card.
-                  Container(
-                    height: 290 + MediaQuery.paddingOf(context).top,
-                    decoration: BoxDecoration(color: theme.colorScheme.surface),
-                  ),
-                  SafeArea(
-                    bottom: false,
-                    child: Column(
-                      children: [
-                        const SizedBox(height: 16),
-                        Row(
-                          children: [
-                            SizedBox(
-                              width: 56,
+              SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                  child: Column(children: [
+                    ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 56),
+                        child: Row(children: [
+                          SizedBox(
+                              width: 48,
                               child: Navigator.canPop(context)
-                                  ? BackButton(
-                                      color: theme.colorScheme.onSurface)
-                                  : null,
-                            ),
-                            Expanded(
-                              child: Text(
-                                'Live Attendance',
-                                textAlign: TextAlign.center,
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  color: theme.colorScheme.onSurface,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 56),
-                          ],
-                        ),
-                        const SizedBox(height: 24),
-                        _LiveClock(timezone: timezone),
-                        const SizedBox(height: 24),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 20),
-                          child: _ScheduleCard(state: state),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                                  ? const BackButton()
+                                  : null),
+                          Expanded(
+                              child: Text('Live Attendance',
+                                  textAlign: TextAlign.center,
+                                  style: theme.textTheme.titleMedium
+                                      ?.copyWith(fontSize: 18))),
+                          const SizedBox(width: 48),
+                        ])),
+                    const SizedBox(height: 24),
+                    _LiveClock(timezone: timezone),
+                    const SizedBox(height: 32),
+                    _ScheduleCard(state: state),
+                  ]),
+                ),
               ),
               const SizedBox(height: 28),
               Padding(
@@ -393,11 +375,12 @@ class _LogRow extends StatelessWidget {
 /* Full log */
 
 class _HistoryCubit extends LoadCubit<List<AttendanceRecord>> {
-  _HistoryCubit(AttendanceRepository repository, DateTime month)
+  _HistoryCubit(AttendanceRepository repository, DateTimeRange range)
       : super(() => repository.history(
             limit: 100,
-            from: Clock.iso(DateTime(month.year, month.month)),
-            to: Clock.iso(DateTime(month.year, month.month + 1, 0))));
+            allPages: true,
+            from: Clock.iso(range.start),
+            to: Clock.iso(range.end)));
 }
 
 class AttendanceLogScreen extends StatefulWidget {
@@ -407,22 +390,34 @@ class AttendanceLogScreen extends StatefulWidget {
 }
 
 class _AttendanceLogScreenState extends State<AttendanceLogScreen> {
-  late DateTime _month;
+  late DateTimeRange _range;
+  late DateTime _today;
   @override
   void initState() {
     super.initState();
     final timezone =
         context.read<AuthCubit>().state.user?.organization.timezone;
     final today = Clock.today(timezone);
-    _month = DateTime(today.year, today.month);
+    _today = DateUtils.dateOnly(today);
+    _range = DateTimeRange(
+        start: DateTime(today.year, today.month),
+        end: DateTime(today.year, today.month + 1, 0));
+  }
+
+  Future<void> _pickRange() async {
+    final selected = await showKnectDateRangePicker(context,
+        initial: _range,
+        first: DateTime(2000),
+        last: DateTime(_today.year + 1, 1, 0));
+    if (selected != null && mounted) setState(() => _range = selected);
   }
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      key: ValueKey(_month),
+      key: ValueKey(_range),
       create: (context) =>
-          _HistoryCubit(context.read<AttendanceRepository>(), _month),
+          _HistoryCubit(context.read<AttendanceRepository>(), _range),
       child: Builder(
         builder: (context) {
           final cubit = context.watch<_HistoryCubit>();
@@ -430,23 +425,18 @@ class _AttendanceLogScreenState extends State<AttendanceLogScreen> {
             appBar: AppBar(title: const Text('Attendance log')),
             body: Column(children: [
               Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Row(children: [
-                    IconButton(
-                        tooltip: 'Previous month',
-                        onPressed: () => setState(() =>
-                            _month = DateTime(_month.year, _month.month - 1)),
-                        icon: const Icon(Icons.chevron_left)),
-                    Expanded(
-                        child: Text(
-                            '${_month.year}-${_month.month.toString().padLeft(2, '0')}',
-                            textAlign: TextAlign.center)),
-                    IconButton(
-                        tooltip: 'Next month',
-                        onPressed: () => setState(() =>
-                            _month = DateTime(_month.year, _month.month + 1)),
-                        icon: const Icon(Icons.chevron_right)),
-                  ])),
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                child: SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      key: const Key('attendance.dateRange'),
+                      onPressed: _pickRange,
+                      icon: const Icon(Icons.date_range_outlined, size: 20),
+                      label: Text(
+                          '${Clock.shortDate(_range.start)}${_range.start.year == _range.end.year ? '' : ' ${_range.start.year}'} - ${Clock.shortDate(_range.end)} ${_range.end.year}',
+                          textAlign: TextAlign.center),
+                    )),
+              ),
               if (cubit.state.valueOrPrevious case final records?)
                 Padding(
                     padding: const EdgeInsets.all(16),
