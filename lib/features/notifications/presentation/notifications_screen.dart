@@ -1,9 +1,9 @@
+import '../../requests/data/requests_repository.dart';
+import '../../requests/presentation/requests_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/async/async_value.dart';
-import '../../../core/routing/app_router.dart';
 import '../../../core/time/format.dart';
 import '../../../shared/widgets/navigation.dart';
 import '../../approvals/presentation/approvals_screen.dart';
@@ -111,15 +111,10 @@ class NotificationsList extends StatelessWidget {
       return;
     }
     final target = notification.target!;
-    context.go(
-      Uri(
-        path: AppRoutes.requests,
-        queryParameters: {
-          'targetType': target.type,
-          'targetId': target.id,
-        },
-      ).toString(),
-    );
+    await pushPage(
+        context,
+        RequestTargetScreen(
+            target: RequestTarget(type: target.type, id: target.id)));
   }
 }
 

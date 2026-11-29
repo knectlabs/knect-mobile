@@ -112,6 +112,8 @@ void main() {
     expect(find.text('rina.putri@acme.test'), findsOneWidget);
     expect(find.text('Employee'), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const Key('profile.signOut')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('profile.signOut')));
     await tester.pumpAndSettle();
 

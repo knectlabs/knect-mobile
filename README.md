@@ -106,3 +106,8 @@ Android raises third-party library Java targets to 17 in `android/build.gradle.k
 Firebase delivery needs the platform Firebase configuration and server credentials; iOS also needs APNs configuration. Inbox persistence remains the source of truth when push is unavailable.
 
 Start with the [documentation index](docs/README.md), [current status](docs/STATUS.md), and [decisions](docs/05_DECISIONS.md).
+
+
+## Request and profile usability
+
+Inbox notifications open the related request detail on top of Inbox; Back returns to Inbox. Profile avatars can be tapped for a full, zoomable photo, and the Account avatar is larger. Request reason fields dismiss the keyboard with Done, an outside tap, or a scroll. Leave requests show the earliest start date for minimum-notice leave types and validate notice against the start date, in the organization timezone. Requests labels the leave balance cards separately from submitted requests; UAT leave-type names are test fixture data.

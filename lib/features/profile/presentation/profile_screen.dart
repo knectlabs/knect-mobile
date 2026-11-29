@@ -259,7 +259,7 @@ class _AccountHeader extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           ProfilePhotoAvatar(
-              name: name, photoUrl: profile?.profilePhotoUrl, radius: 30),
+              name: name, photoUrl: profile?.profilePhotoUrl, radius: 40),
         ],
       ),
     );

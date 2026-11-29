@@ -141,6 +141,9 @@ class _RequestsScreenState extends State<RequestsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (overview.balances.isNotEmpty) ...[
+                        Text('Leave balances',
+                            style: theme.textTheme.titleSmall),
+                        const SizedBox(height: 12),
                         _Balances(balances: overview.balances),
                         const SizedBox(height: 16),
                       ],

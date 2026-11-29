@@ -198,6 +198,29 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
   }
+  testWidgets(
+      'request reason keeps text and dismisses keyboard with Done or a touch outside',
+      (tester) async {
+    await _pump(tester);
+    await tester.tap(find.byKey(const Key('home.app.Overtime')));
+    await tester.pumpAndSettle();
+    final reason = find.byKey(const Key('request.reason'));
+    await tester.ensureVisible(reason);
+    await tester.enterText(reason, 'Work from home');
+    expect(tester.testTextInput.isVisible, isTrue);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isFalse);
+    expect(find.text('Work from home'), findsOneWidget);
+    await tester.tap(reason);
+    await tester.pump();
+    expect(tester.testTextInput.isVisible, isTrue);
+    await tester.tap(find.text('Request overtime'));
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isFalse);
+    expect(find.text('Work from home'), findsOneWidget);
+  });
+
   testWidgets('request validation and date sheet preserve the form',
       (tester) async {
     await _pump(tester);

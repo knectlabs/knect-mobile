@@ -90,6 +90,16 @@ void main() {
     expect(adapter.request!.uri.host, 'current.example');
     expect(find.byType(Image), findsOneWidget);
     expect(find.text('RP'), findsNothing);
+    await tester.tap(find.byTooltip('View profile photo'));
+    await tester.pumpAndSettle();
+    expect(find.byType(InteractiveViewer), findsOneWidget);
+    final viewerImage = tester.widget<Image>(find.descendant(
+        of: find.byType(InteractiveViewer), matching: find.byType(Image)));
+    expect(viewerImage.fit, BoxFit.contain);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(InteractiveViewer), findsNothing);
+
     expect(tester.takeException(), isNull);
   });
 }

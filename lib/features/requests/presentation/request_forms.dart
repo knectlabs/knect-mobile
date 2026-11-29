@@ -113,6 +113,7 @@ class _RequestFormState extends State<_RequestForm> {
       body: AbsorbPointer(
         absorbing: _busy,
         child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.fromLTRB(KnectSpacing.xl, KnectSpacing.xxl,
               KnectSpacing.xl, KnectSpacing.xxl),
           children: [
@@ -202,6 +203,9 @@ class _ReasonField extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TextField(
         key: const Key('request.reason'),
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => FocusScope.of(context).unfocus(),
+        onTapOutside: (_) => FocusScope.of(context).unfocus(),
         controller: controller,
         minLines: 3,
         maxLines: 6,
@@ -266,6 +270,16 @@ class _LeaveFormScreenState extends State<LeaveFormScreen> {
               if (_start == null || _end == null) {
                 return 'Choose the start and end dates.';
               }
+              final earliest =
+                  today.add(Duration(days: _type!.minimumNoticeDays));
+              final startDate =
+                  DateTime.utc(_start!.year, _start!.month, _start!.day);
+              final earliestDate =
+                  DateTime.utc(earliest.year, earliest.month, earliest.day);
+              if (_type!.minimumNoticeDays > 0 &&
+                  startDate.isBefore(earliestDate)) {
+                return 'Choose a start date on or after ${Clock.date(earliest)}. ${_type!.name} requires ${_type!.minimumNoticeDays} days notice before the start date.';
+              }
               if (_reason.text.trim().isEmpty) return 'Add a reason.';
               return _attachments.validationError;
             },
@@ -304,7 +318,7 @@ class _LeaveFormScreenState extends State<LeaveFormScreen> {
                       '${leaveDays(balance.available)} available'
                           '${balance.pending > 0 ? ' · ${leaveDays(balance.pending)} pending' : ''}',
                     if (_type!.minimumNoticeDays > 0)
-                      'Request at least ${_type!.minimumNoticeDays} days ahead',
+                      'Earliest start: ${Clock.date(today.add(Duration(days: _type!.minimumNoticeDays)))} (${_type!.minimumNoticeDays} days notice)',
                     if (!_type!.paid) 'Unpaid',
                   ].join(' · '),
                   style: Theme.of(context).textTheme.bodySmall,
