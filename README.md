@@ -12,7 +12,7 @@ Flutter employee self-service app for Knect. Employees can view their shift, rec
 - Inbox notifications/approval entry, optional FCM delivery, payslips, goals/reviews, and announcement detail.
 - Profile information and profile-photo upload. A separate employee face enrollment is not needed.
 
-Recruitment administration belongs to Admin/API; this mobile app does not provide a recruitment console. Forgot/reset password is not implemented; the login screen directs users to HR.
+Recruitment administration belongs to Admin/API; this mobile app does not provide a recruitment console. Mobile supports requesting a password-reset email and changing the password. Activation and reset links open the Admin web authentication pages.
 
 ## Stack and structure
 
@@ -62,7 +62,7 @@ For staging/release, copy `env/staging.example.json` to ignored `env/staging.jso
 flutter build apk --release --dart-define-from-file=env/staging.json
 ```
 
-Never put Cloudinary secrets, JWT signing secrets, or database credentials in Flutter defines. Images upload through authenticated API endpoints; storage-provider integration is owned by the backend. JPG/PNG/WebP image uploads are supported; general PDF/Office document uploads are not part of the current image contract.
+Never put Cloudinary secrets, JWT signing secrets, or database credentials in Flutter defines. Images upload through authenticated API endpoints; storage-provider integration is owned by the backend. JPG/PNG/WebP image uploads are supported; request attachments use a separate API contract, including supported PDF/Office formats and per-request limits.
 
 ## Attendance behavior
 
@@ -74,19 +74,32 @@ Clock In is disabled after a recorded entry; Clock Out remains available under t
 
 ## Visual system and navigation
 
-The main tabs are Home, Employees, Request, Inbox, and Account. Requests uses a bottom-right floating plus button that opens the request-category sheet.
+The main tabs are Home, Employees, Request, Inbox, and Account. Requests uses an AppBar plus button that opens the request-category sheet.
 
-The original Knect violet palette follows system light/dark mode through `AppTheme`. Home quick actions and Account rows use original local SVG icons with contrasting theme colors and neutral containers. Employee avatars show profile pictures, falling back to initials for missing/failed images. See [visual system](docs/MOBILE_VISUAL_SYSTEM.md) and [flow guide](docs/FLOW.md).
+Knect uses violet action accents, white/light-gray surfaces and neutral dark surfaces. Light/dark mode follows the device through `AppTheme`. Home quick actions and Account rows use original local SVG icons with contrasting theme colors and neutral containers. Employee avatars show profile pictures, falling back to initials for missing/failed images. See [visual system](docs/MOBILE_VISUAL_SYSTEM.md) and [flow guide](docs/FLOW.md).
+
+Attendance Log filters by month/year. Leave Start date and End date use separate single-date selectors through the shared calendar sheet; drag-range selection is not available. Clock-out before shift end is allowed inside the configured cutoff and displays an early-leave warning. Successful profile-photo saves refresh attendance reference readiness. Photo selection includes preview, retake and explicit Save.
+
+## Android release
+
+Configure `MAPS_API_KEY` in ignored `android/local.properties` or the build environment. A key in the API `.env` alone does not configure the Android SDK. Enable Maps SDK for Android and restrict the key to the Android package/signing certificate. Do not commit keys or keystore passwords. Google Maps retains its required logo/legal attribution.
+
+```bash
+flutter build apk --release --split-per-abi --target-platform android-arm64 --dart-define-from-file=env/production.json
+adb install -r build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+```
+
+Create the ignored production environment file with the deployed HTTPS API URL before building. The ARM64 release measured about 34.7 MiB on 29 November 2026; size can change with dependencies. R8 and resource shrinking are enabled. Unused on-device TensorFlow face enrollment/model assets were removed; identity matching runs on the API. Liveness still uses mobile detection plus server challenge checks and does not provide independently verified anti-spoofing.
 
 ## Verification and build notes
 
 ```bash
 flutter analyze
-flutter test test/mobile_visual_system_test.dart test/employee_photo_test.dart
+flutter test
 flutter build apk --debug --dart-define-from-file=env/development.json
 ```
 
-The targeted tests cover priority-screen navigation, request creation, narrow widths/enlarged text, attendance permission/camera error states, profile rendering, and clock-button availability. They do not replace physical-device GPS/camera acceptance. `flutter test` runs the full suite when explicitly needed.
+The targeted tests cover priority-screen navigation, request creation, narrow widths/enlarged text, attendance permission/camera error states, profile rendering, and clock-button availability. They do not replace physical-device GPS/camera acceptance. The full suite last passed 146 tests on 29 November 2026; rerun against your checkout. This records automated verification, not complete manual UAT.
 
 Android raises third-party library Java targets to 17 in `android/build.gradle.kts`. Put `MAPS_API_KEY=...` in untracked `android/local.properties` for Google Maps tiles, and an optional release keystore in untracked `android/key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`). Build per-device APKs with `flutter build apk --release --split-per-abi`. Camera/Firebase Kotlin plugin warnings are separate from a fatal manifest-merger error. Review these settings when upgrading Flutter/Gradle/plugins.
 

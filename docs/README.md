@@ -1,6 +1,6 @@
 # Documentation index
 
-Updated 2026-10-06. Start with the repository [README](../README.md) for setup and [current status](STATUS.md) for implemented scope and remaining limits. Planning documents describe product direction; they are not evidence that every planned feature ships.
+Updated 2026-11-29. Start with the repository [README](../README.md) for setup and [current status](STATUS.md) for implemented scope and remaining limits. Planning documents describe product direction; they are not evidence that every planned feature ships.
 
 ## Core references
 
@@ -23,3 +23,5 @@ Knect remains three separate repositories: API owns rules/data/storage, Admin pr
 - [Implementation status and acceptance limits](STATUS.md)
 - [Current employee and attendance flows](FLOW.md)
 - [Current palette, icons, and navigation](MOBILE_VISUAL_SYSTEM.md)
+
+- [Talenta behavior comparison and remaining differences](09_TALENTA_MOBILE_AUDIT.md)
