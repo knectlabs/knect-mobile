@@ -46,20 +46,22 @@ class _ProfilePhotoAvatarState extends State<ProfilePhotoAvatar> {
     final target = protected
         ? base.replace(path: uri.path, query: null, fragment: null)
         : uri;
+    // Public profile images use a separate client without API credentials.
+    final client = protected
+        ? api.dio
+        : Dio(BaseOptions(
+            connectTimeout: const Duration(seconds: 10),
+            receiveTimeout: const Duration(seconds: 10),
+          ));
     try {
-      // Public profile images use a separate client without API credentials.
-      final client = protected
-          ? api.dio
-          : Dio(BaseOptions(
-              connectTimeout: const Duration(seconds: 10),
-              receiveTimeout: const Duration(seconds: 10),
-            ));
       final response = await client.get<List<int>>(target.toString(),
           options: Options(responseType: ResponseType.bytes));
       final bytes = response.data;
       return bytes == null ? null : Uint8List.fromList(bytes);
     } catch (_) {
       return null;
+    } finally {
+      if (!protected) client.close();
     }
   }
 
@@ -97,6 +99,10 @@ class _ProfilePhotoAvatarState extends State<ProfilePhotoAvatar> {
               child: ClipOval(
                 child: Image.memory(
                   bytes,
+                  cacheWidth: (widget.radius *
+                          2 *
+                          MediaQuery.devicePixelRatioOf(context))
+                      .ceil(),
                   width: widget.radius * 2,
                   height: widget.radius * 2,
                   fit: BoxFit.cover,
