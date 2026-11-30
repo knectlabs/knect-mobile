@@ -169,12 +169,13 @@ class _KnectAppState extends State<KnectApp> {
   }
 
   void _showForegroundNotification(RemoteMessage message) {
-    final notification = message.notification;
-    if (notification == null) {
-      return;
-    }
     final context = _appRouter.navigatorKey.currentContext;
     if (context == null) {
+      return;
+    }
+    context.read<NotificationsRepository>().notifyForegroundReceived();
+    final notification = message.notification;
+    if (notification == null) {
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
@@ -195,7 +196,11 @@ class _KnectAppState extends State<KnectApp> {
     _appRouter.router.go(
       Uri(
         path: AppRoutes.requests,
-        queryParameters: {'targetType': targetType, 'targetId': targetId},
+        queryParameters: {
+          'targetType': targetType,
+          'targetId': targetId,
+          if (message.data['approvalId'] case final String id) 'approvalId': id
+        },
       ).toString(),
     );
   }

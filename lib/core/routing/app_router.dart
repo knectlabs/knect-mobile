@@ -113,7 +113,8 @@ RequestTarget? _requestTarget(GoRouterState state) {
   final type = state.uri.queryParameters['targetType'];
   final id = state.uri.queryParameters['targetId'];
   if (type == null || id == null || id.isEmpty) return null;
-  return RequestTarget(type: type, id: id);
+  return RequestTarget(
+      type: type, id: id, approvalId: state.uri.queryParameters['approvalId']);
 }
 
 class _TabShell extends StatelessWidget {

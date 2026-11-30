@@ -16,6 +16,7 @@ import '../../auth/application/auth_cubit.dart';
 import '../../shell/signed_in_scope.dart';
 import '../data/attendance_repository.dart';
 import 'clock_screen.dart';
+import '../../notifications/data/notifications_repository.dart';
 
 /// Live Attendance (opened from Home): live clock, today's schedule, clock
 /// buttons, and today's log.
@@ -276,9 +277,8 @@ class _TodayLog extends StatelessWidget {
     final schedule = today?.schedule;
     final pendingIn = schedule?.pendingClockIn;
     final pendingOut = schedule?.pendingClockOut;
-    final hasAny = record?.clockInAt != null ||
-        pendingIn != null ||
-        pendingOut != null;
+    final hasAny =
+        record?.clockInAt != null || pendingIn != null || pendingOut != null;
     if (!hasAny) {
       return const EmptyView(
         icon: Icons.history_toggle_off,
@@ -409,12 +409,23 @@ class _LogRow extends StatelessWidget {
 /* Full log */
 
 class _HistoryCubit extends LoadCubit<List<AttendanceRecord>> {
-  _HistoryCubit(AttendanceRepository repository, DateTimeRange range)
+  StreamSubscription<void>? _updates;
+
+  _HistoryCubit(AttendanceRepository repository, DateTimeRange range,
+      {Stream<void>? updates})
       : super(() => repository.history(
             limit: 100,
             allPages: true,
             from: Clock.iso(range.start),
-            to: Clock.iso(range.end)));
+            to: Clock.iso(range.end))) {
+    _updates = updates?.listen((_) => load());
+  }
+
+  @override
+  Future<void> close() async {
+    await _updates?.cancel();
+    return super.close();
+  }
 }
 
 class AttendanceLogScreen extends StatefulWidget {
@@ -436,6 +447,9 @@ class _AttendanceLogScreenState extends State<AttendanceLogScreen> {
     _range = DateTimeRange(
         start: DateTime(today.year, today.month),
         end: DateTime(today.year, today.month + 1, 0));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<TodayCubit>().load();
+    });
   }
 
   Future<void> _pickMonth() async {
@@ -476,8 +490,9 @@ class _AttendanceLogScreenState extends State<AttendanceLogScreen> {
         });
     return BlocProvider(
       key: ValueKey(_range),
-      create: (context) =>
-          _HistoryCubit(context.read<AttendanceRepository>(), _range),
+      create: (context) => _HistoryCubit(
+          context.read<AttendanceRepository>(), _range,
+          updates: context.read<NotificationsRepository>().foregroundUpdates),
       child: Builder(
         builder: (context) {
           final cubit = context.watch<_HistoryCubit>();
@@ -502,8 +517,8 @@ class _AttendanceLogScreenState extends State<AttendanceLogScreen> {
                 for (final entry in pendingItems)
                   ListTile(
                     leading: const Icon(Icons.schedule_send_outlined),
-                    title: Text(
-                        '${entry.label} · ${Clock.date(entry.item.date)}'),
+                    title:
+                        Text('${entry.label} · ${Clock.date(entry.item.date)}'),
                     subtitle: Text(
                       '${Clock.hm(entry.item.occurredAt, todayStatus!.schedule.timezone)} · ${entry.item.note}',
                       maxLines: 2,
@@ -524,10 +539,16 @@ class _AttendanceLogScreenState extends State<AttendanceLogScreen> {
                     ])),
               Expanded(
                   child: RefreshIndicator(
-                onRefresh: cubit.load,
+                onRefresh: () async {
+                  await Future.wait(
+                      [cubit.load(), context.read<TodayCubit>().load()]);
+                },
                 child: AsyncView(
                   value: cubit.state,
-                  onRetry: cubit.load,
+                  onRetry: () {
+                    cubit.load();
+                    context.read<TodayCubit>().load();
+                  },
                   builder: (records) => records.isEmpty && !showPending
                       ? ListView(
                           children: const [

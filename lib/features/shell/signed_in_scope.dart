@@ -75,10 +75,11 @@ class ProfileCubit extends LoadCubit<EmployeeProfile?> {
 }
 
 class TodayCubit extends LoadCubit<TodayStatus> with WidgetsBindingObserver {
+  StreamSubscription<void>? _notificationUpdates;
   late final Timer _availabilityTimer;
   ({ClockAction? action, String label})? _lastAvailability;
 
-  TodayCubit(AttendanceRepository repository)
+  TodayCubit(AttendanceRepository repository, {Stream<void>? updates})
       : super(() async {
           final results = await Future.wait<Object?>([
             repository.today(),
@@ -90,6 +91,7 @@ class TodayCubit extends LoadCubit<TodayStatus> with WidgetsBindingObserver {
           );
         }) {
     WidgetsBinding.instance.addObserver(this);
+    _notificationUpdates = updates?.listen((_) => load());
     _availabilityTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       final current = state;
       if (current is! AsyncData<TodayStatus>) return;
@@ -106,9 +108,10 @@ class TodayCubit extends LoadCubit<TodayStatus> with WidgetsBindingObserver {
   }
 
   @override
-  Future<void> close() {
+  Future<void> close() async {
     _availabilityTimer.cancel();
     WidgetsBinding.instance.removeObserver(this);
+    await _notificationUpdates?.cancel();
     return super.close();
   }
 }
@@ -129,7 +132,9 @@ class SignedInScope extends StatelessWidget {
           create: (context) => ProfileCubit(context.read<EmployeeRepository>()),
         ),
         BlocProvider(
-          create: (context) => TodayCubit(context.read<AttendanceRepository>()),
+          create: (context) => TodayCubit(context.read<AttendanceRepository>(),
+              updates:
+                  context.read<NotificationsRepository>().foregroundUpdates),
         ),
         BlocProvider(
           create: (context) =>

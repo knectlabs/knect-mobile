@@ -16,6 +16,8 @@ import '../../auth/application/auth_cubit.dart';
 import '../application/requests_cubit.dart';
 import '../data/requests_repository.dart';
 import 'request_forms.dart';
+import '../../approvals/data/approvals_repository.dart';
+import '../../attendance/presentation/attendance_screen.dart';
 
 enum _Kind { leave, overtime, correction }
 
@@ -187,7 +189,9 @@ class _RequestTargetScreenState extends State<RequestTargetScreen> {
   @override
   void initState() {
     super.initState();
-    _request = context.read<RequestsRepository>().request(widget.target);
+    if (widget.target.type != 'ATTENDANCE_LOCATION') {
+      _request = context.read<RequestsRepository>().request(widget.target);
+    }
   }
 
   void _retry() => setState(
@@ -197,6 +201,12 @@ class _RequestTargetScreenState extends State<RequestTargetScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.target.type == 'ATTENDANCE_LOCATION') {
+      final id = widget.target.approvalId;
+      return id == null || id.isEmpty
+          ? const AttendanceLogScreen()
+          : _LocationApprovalDetail(approvalId: id);
+    }
     final repository = context.read<RequestsRepository>();
     return FutureBuilder<EmployeeRequest>(
       future: _request,
@@ -229,6 +239,80 @@ class _RequestTargetScreenState extends State<RequestTargetScreen> {
       },
     );
   }
+}
+
+class _LocationApprovalDetail extends StatefulWidget {
+  const _LocationApprovalDetail({required this.approvalId});
+  final String approvalId;
+
+  @override
+  State<_LocationApprovalDetail> createState() =>
+      _LocationApprovalDetailState();
+}
+
+class _LocationApprovalDetailState extends State<_LocationApprovalDetail> {
+  late Future<Approval> _approval;
+
+  @override
+  void initState() {
+    super.initState();
+    _approval = context.read<ApprovalsRepository>().get(widget.approvalId);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Attendance request')),
+        body: FutureBuilder<Approval>(
+          future: _approval,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return ErrorView(
+                message: failureMessage(apiFailureOf(snapshot.error!)),
+                onRetry: () => setState(() => _approval =
+                    context.read<ApprovalsRepository>().get(widget.approvalId)),
+              );
+            }
+            final approval = snapshot.data;
+            if (approval == null) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            return ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                Text(approval.title ?? 'Outside location attendance',
+                    style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 12),
+                Align(
+                    alignment: Alignment.centerLeft,
+                    child: StatusChip.approval(approval.status)),
+                const SizedBox(height: 20),
+                DetailGroup(children: [
+                  if (approval.subtitle case final String subtitle)
+                    DetailRow(
+                        icon: Icons.schedule_outlined,
+                        label: 'When',
+                        value: subtitle),
+                  if (approval.reason case final String reason)
+                    DetailRow(
+                        icon: Icons.notes_outlined,
+                        label: 'Notes',
+                        value: reason),
+                  if (approval.comment case final String comment)
+                    DetailRow(
+                        icon: Icons.comment_outlined,
+                        label: 'Approver comment',
+                        value: comment),
+                ]),
+                const SizedBox(height: 20),
+                OutlinedButton(
+                    onPressed: () =>
+                        pushPage(context, const AttendanceLogScreen()),
+                    child: const Text('View attendance log')),
+              ],
+            );
+          },
+        ),
+      );
 }
 
 class _Balances extends StatelessWidget {

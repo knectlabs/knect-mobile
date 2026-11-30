@@ -51,6 +51,9 @@ class ApprovalsRepository {
 
   final ApiClient _api;
 
+  Future<Approval> get(String id) async =>
+      Approval.fromJson(data(await _api.dio.get('/approvals/$id')));
+
   Future<List<Approval>> inbox({required bool pending}) async => dataList(
         await _api.dio.get('/approvals/me', queryParameters: {
           'view': pending ? 'pending' : 'decided',

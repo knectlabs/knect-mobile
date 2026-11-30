@@ -113,3 +113,7 @@ Start with the [documentation index](docs/README.md), [current status](docs/STAT
 Inbox notifications open the related request detail on top of Inbox; Back returns to Inbox. Profile avatars can be tapped for a full, zoomable photo, and thumbnails use a circular avatar with a slightly upper-centered crop. The full photo remains available in the viewer; the API retains the full uploaded photo rather than a biometric face crop. Request reason fields dismiss the keyboard with Done, an outside tap, or a scroll. Leave requests show the earliest start date for minimum-notice leave types and validate notice against the start date, in the organization timezone. Requests labels the leave balance cards separately from submitted requests; UAT leave-type names are test fixture data.
 
 On 29 November 2026 a targeted UAT push test was accepted by FCM and appeared as a Knect notification in Android on the connected Pixel 8 Pro. The notification was persisted in the UAT employee Inbox. No real approval or leave state was changed by the push test.
+
+### Attendance notification refresh (2026-11-30)
+
+Outside-location Inbox notifications open authorized approval details, including status, notes and approver comment. Push links carry `approvalId`; older location push payloads without it open Attendance Log. Foreground notifications refresh the list, badge, today schedule and open history. Attendance Log refresh reloads both history and pending clock actions so approved requests disappear from Pending.

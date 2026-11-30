@@ -110,10 +110,11 @@ class CorrectionRequest extends EmployeeRequest {
 
 /// A notification target for one employee request.
 class RequestTarget {
-  const RequestTarget({required this.type, required this.id});
+  const RequestTarget({required this.type, required this.id, this.approvalId});
 
   final String type;
   final String id;
+  final String? approvalId;
 }
 
 class RequestsRepository {

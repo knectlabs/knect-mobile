@@ -55,6 +55,18 @@ class NotificationsRepository {
   NotificationsRepository(this._api);
 
   final ApiClient _api;
+  final StreamController<void> _foregroundUpdates =
+      StreamController<void>.broadcast();
+
+  Stream<void> get foregroundUpdates => _foregroundUpdates.stream;
+
+  void notifyForegroundReceived() {
+    if (!_foregroundUpdates.isClosed) {
+      _foregroundUpdates.add(null);
+    }
+  }
+
+  Future<void> dispose() => _foregroundUpdates.close();
 
   Future<List<AppNotification>> list() async => dataList(
         await _api.dio.get('/notifications/me', queryParameters: {'limit': 50}),
@@ -71,14 +83,23 @@ class NotificationsRepository {
 
 /// Unread badge count shared by the app bar bell; failures keep the last value.
 class UnreadCountCubit extends Cubit<int> {
-  UnreadCountCubit(this._repository) : super(0);
+  UnreadCountCubit(this._repository) : super(0) {
+    _foregroundSub = _repository.foregroundUpdates.listen((_) => refresh());
+  }
 
   final NotificationsRepository _repository;
+  StreamSubscription<void>? _foregroundSub;
 
   Future<void> refresh() async {
     try {
       final count = await _repository.unreadCount();
       if (!isClosed) emit(count);
     } catch (_) {}
+  }
+
+  @override
+  Future<void> close() async {
+    await _foregroundSub?.cancel();
+    return super.close();
   }
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../requests/data/requests_repository.dart';
 import '../../requests/presentation/requests_screen.dart';
 import 'package:flutter/material.dart';
@@ -12,10 +14,20 @@ import '../../auth/application/auth_cubit.dart';
 import '../data/notifications_repository.dart';
 
 class _NotificationsCubit extends LoadCubit<List<AppNotification>> {
-  _NotificationsCubit(this._repository, this._unread) : super(_repository.list);
+  _NotificationsCubit(this._repository, this._unread)
+      : super(_repository.list) {
+    _foregroundSub = _repository.foregroundUpdates.listen((_) => load());
+  }
 
   final NotificationsRepository _repository;
   final UnreadCountCubit _unread;
+  StreamSubscription<void>? _foregroundSub;
+
+  @override
+  Future<void> close() async {
+    await _foregroundSub?.cancel();
+    return super.close();
+  }
 
   Future<void> markRead(AppNotification notification) async {
     if (!notification.unread) return;
@@ -114,7 +126,10 @@ class NotificationsList extends StatelessWidget {
     await pushPage(
         context,
         RequestTargetScreen(
-            target: RequestTarget(type: target.type, id: target.id)));
+            target: RequestTarget(
+                type: target.type,
+                id: target.id,
+                approvalId: target.approvalId)));
   }
 }
 
