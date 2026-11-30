@@ -131,6 +131,7 @@ class _KnectAppState extends State<KnectApp> {
             create: (_) => ApprovalsRepository(widget.apiClient)),
         RepositoryProvider(
           create: (_) => NotificationsRepository(widget.apiClient),
+          dispose: (repository) => unawaited(repository.dispose()),
         ),
         RepositoryProvider(create: (_) => PayslipRepository(widget.apiClient)),
         RepositoryProvider(

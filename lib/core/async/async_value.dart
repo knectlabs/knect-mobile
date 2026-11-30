@@ -41,8 +41,27 @@ class LoadCubit<T> extends Cubit<AsyncValue<T>> {
   }
 
   final Future<T> Function() _fetch;
+  Future<void>? _loading;
+  bool _reloadRequested = false;
 
-  Future<void> load() async {
+  Future<void> load() {
+    if (isClosed) return Future.value();
+    final loading = _loading;
+    if (loading != null) {
+      _reloadRequested = true;
+      return loading;
+    }
+    return _loading = _loadPending().whenComplete(() => _loading = null);
+  }
+
+  Future<void> _loadPending() async {
+    do {
+      _reloadRequested = false;
+      await _loadOnce();
+    } while (_reloadRequested && !isClosed);
+  }
+
+  Future<void> _loadOnce() async {
     final previous = state.valueOrPrevious;
     emit(AsyncLoading(previous));
     try {
