@@ -53,10 +53,12 @@ class ReimbursementRepository {
     required num amount,
     required String expenseDate,
     required String description,
+    String? clientRequestId,
     String? currency,
     String? receiptUrl,
   }) =>
       _api.dio.post('/reimbursements', data: {
+        if (clientRequestId != null) 'clientRequestId': clientRequestId,
         'category': category,
         'amount': amount,
         'expenseDate': expenseDate,

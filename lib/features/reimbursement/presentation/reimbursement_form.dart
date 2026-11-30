@@ -1,9 +1,13 @@
+import 'dart:convert';
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/async/async_value.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/storage/device_identity.dart';
 import '../../../core/time/format.dart';
 import '../../../shared/widgets/knect_date_picker.dart';
 import '../../../core/theme/knect_tokens.dart';
@@ -46,6 +50,8 @@ class _ReimbursementFormScreenState extends State<ReimbursementFormScreen> {
   bool _uploading = false;
   bool _busy = false;
   String? _error;
+  String? _submissionId;
+  String? _submissionPayload;
 
   @override
   void dispose() {
@@ -96,6 +102,7 @@ class _ReimbursementFormScreenState extends State<ReimbursementFormScreen> {
   }
 
   Future<void> _submit() async {
+    if (_busy || _uploading) return;
     final problem = _validate();
     if (problem != null) {
       setState(() => _error = problem);
@@ -105,12 +112,24 @@ class _ReimbursementFormScreenState extends State<ReimbursementFormScreen> {
     final cubit = context.read<ReimbursementsCubit>();
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    final payload = jsonEncode([
+      _category,
+      _parsedAmount,
+      Clock.iso(_date!),
+      _description.text.trim(),
+      _receiptUrl,
+    ]);
+    if (_submissionPayload != payload) {
+      _submissionId = uuidV4(Random.secure());
+      _submissionPayload = payload;
+    }
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
       await repository.submit(
+        clientRequestId: _submissionId,
         category: _category!,
         amount: _parsedAmount!,
         expenseDate: Clock.iso(_date!),

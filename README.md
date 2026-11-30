@@ -117,3 +117,8 @@ On 29 November 2026 a targeted UAT push test was accepted by FCM and appeared as
 ### Attendance notification refresh (2026-11-30)
 
 Outside-location Inbox notifications open authorized approval details, including status, notes and approver comment. Push links carry `approvalId`; older location push payloads without it open Attendance Log. Foreground notifications refresh the list, badge, today schedule and open history. Attendance Log refresh reloads both history and pending clock actions so approved requests disappear from Pending.
+
+
+## Reimbursement retry identity (2026-11-30)
+
+New mobile submissions carry a UUID v4 `clientRequestId`, reused for retries while claim details remain unchanged. A nullable unique key on organization, employee and client request ID makes concurrent retries return the original claim and approval without another notification. Reusing the key with different details returns 409 REIMBURSEMENT_SUBMISSION_CONFLICT. Identical expenses with a new key remain valid. Older clients without the key retain their existing behavior. The mobile key lives for the lifetime of the open form; reopening a form starts a new submission.
