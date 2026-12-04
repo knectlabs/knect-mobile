@@ -311,3 +311,55 @@ At the user's direction after reviewing Talenta Mobile behavior:
 2. **Clean out-of-range modal and single confirmation step:** `ClockOutsideLocationSheet` uses a clean, borderless left-aligned `×` close button (`KnectBottomSheet` also removes the heavy gray circular fill around its close icon) and a tinted location-off badge. Tapping `Continue Clock In` / `Continue Clock Out` proceeds directly to `ClockSelfieScreen` (or submits when face verification is off) without a redundant second confirmation bottom sheet.
 3. **No active head-gesture challenges during Live Attendance selfie:** Talenta Live Attendance validates a single selfie capture rather than requiring employees to turn their head left/right, blink, or smile. `ClockLocationScreen` routes both `faceVerificationRequired` and `livenessRequired` schedules directly to `ClockSelfieScreen` (with oval guide, flash toggle, Notes, and Submit), and existing active organizations set `livenessRequired = false`. Server-side YuNet/SFace face detection and 1:1 profile-photo verification remain unchanged.
 4. **Pending clock-in / clock-out state (Opsi A):** `TodaySchedule` reads `pendingClockIn` and `pendingClockOut` from `/schedules/me/today`. When a clock-in is pending approval, Home & Live Attendance disable `Clock In`, keep `Clock Out` enabled, display the `Pending` status/row in Today's Activity Log and Attendance Log, and show a dedicated `ClockResultScreen.pending` confirmation screen.
+
+
+## Notification audit and Pixel update (2026-12-04)
+
+Foreground/opened subscriptions attach before requesting OS alert permission.
+Denied or failed permission requests keep foreground Inbox refresh handlers alive.
+Subscriptions are injectable for regression tests; disposal resets startup state.
+Inbox swipe confirms server deletion before removing an item or reporting success.
+Foreground banners use shared theme colors, notification icon, live-region semantics,
+and a 48 dp labelled close control. Accessible navigation disables timed dismissal.
+Splash/Home keep the previously restored design. APK build number is now +7.
+
+Verification: flutter analyze clean; 166 tests pass including permission failures,
+server dismiss failure/success and 320 dp banners at 200% text scale in both themes.
+The live production API does not yet advertise new document/THR/dismiss endpoints;
+APK installation alone does not release these backend features. See workspace
+`design-handoff/knect-delivery-plan/AUDIT-2026-12-04.md` for remaining acceptance gaps.
+
+
+## Retain existing design and Pixel +9 (2026-12-04)
+
+The user rejected the generated Stripe-inspired preview iterations and explicitly
+chose to retain the existing app design. No preview font/palette/card changes are
+implemented. Build number +9 was installed on Pixel with production environment,
+without uninstall/data reset. Analyzer and 166 tests passed; post-install navigation
+covered 12 screens/states. Documents and THR fail because the live production
+contract lacks their new endpoints; notification dismiss is also not available.
+This is not full transaction E2E acceptance. See workspace delivery plan
+PIXEL9-TEST-2026-12-04.md and pixel9-evidence.json. New API/admin fixes still require
+isolated migration tests and coordinated release before new-feature acceptance.
+
+
+## Talenta Inbox interaction parity (2026-12-04)
+
+User explicitly chose Talenta's documented notification behavior instead of custom
+Inbox cleanup actions. The official Talenta mobile guide and its screenshot show
+Notifications, Needs my approval and Mark all as read. Remove Clear read and the
+swipe-delete/Undo interaction from Knect's Inbox list; preserve read-on-open,
+mark-all-read, pagination, push refresh and permission-based approval navigation.
+This is a decision to follow documented UI, not a claim that no Talenta version
+has any other gesture. OS notification dismissal remains separate and unchanged.
+Existing server soft-dismiss data/endpoints are retained for compatibility; no
+notification history or business transaction is deleted by this UI change.
+Source: https://help-center.talenta.co/hc/id/articles/11336855558169
+Reference screenshot: https://help-center.talenta.co/hc/article_attachments/37233181972377
+No vendor image/icon is copied into application assets. Evidence stays in handoff.
+Not yet installed on Pixel; last installed APK is +9.
+
+
+Talenta Inbox release preparation: build +10 (versionCode 2010) compiled after
+165 full mobile tests and clean analyzer. APK ready but not installed because
+Pixel was disconnected. Last installed build remains +9 until a later install.

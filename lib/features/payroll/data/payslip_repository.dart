@@ -109,4 +109,35 @@ class PayslipRepository {
 
   Future<Payslip> detail(String periodId) async => Payslip.fromJson(
       data(await _api.dio.get('/payroll/me/payslips/$periodId')));
+
+  Future<List<ThrSlip>> myThrSlips() async =>
+      dataList(await _api.dio.get('/payroll/thr/me'))
+          .map(ThrSlip.fromJson)
+          .toList();
+}
+
+class ThrSlip {
+  ThrSlip.fromJson(Json json)
+      : id = json.str('id'),
+        name = json.str('name'),
+        holidayType = json.str('holidayType'),
+        holidayDate = json.str('holidayDate'),
+        serviceMonths = json.numOrNull('serviceMonths')?.toInt() ?? 0,
+        prorationNumerator = json.numOrNull('prorationNumerator')?.toInt() ?? 0,
+        prorationDenominator =
+            json.numOrNull('prorationDenominator')?.toInt() ?? 12,
+        grossThr = json.str('grossThr'),
+        taxAmount = json.str('taxAmount'),
+        netThr = json.str('netThr');
+
+  final String id;
+  final String name;
+  final String holidayType;
+  final String holidayDate;
+  final int serviceMonths;
+  final int prorationNumerator;
+  final int prorationDenominator;
+  final String grossThr;
+  final String taxAmount;
+  final String netThr;
 }

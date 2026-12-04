@@ -221,6 +221,27 @@ class _ApprovalDecisionFormState extends State<ApprovalDecisionForm> {
               Text(approval.reason!),
               const SizedBox(height: 16),
             ],
+            if (approval.steps.length > 1) ...[
+              Text(
+                'Approval stages (${approval.currentStep}/${approval.steps.length})',
+                style: theme.textTheme.labelLarge,
+              ),
+              const SizedBox(height: 6),
+              for (final step in approval.steps)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    'Step ${step.stepOrder}${step.label != null ? ' · ${step.label}' : ''}: ${step.actorLabel} (${step.status})',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontWeight: step.isCurrent ? FontWeight.w600 : null,
+                      color: step.isCurrent
+                          ? theme.colorScheme.primary
+                          : theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 12),
+            ],
             RequestAttachmentList(files: approval.attachments),
             if (approval.isOvertime) ...[
               TextField(
@@ -331,7 +352,11 @@ class _ApprovalTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${approval.typeLabel} · ${Clock.date(Clock.toZone(approval.createdAt, timezone))}',
+                    [
+                      '${approval.typeLabel} · ${Clock.date(Clock.toZone(approval.createdAt, timezone))}',
+                      if (approval.steps.length > 1)
+                        'Step ${approval.currentStep}/${approval.steps.length}',
+                    ].join(' · '),
                     style: muted,
                   ),
                 ],

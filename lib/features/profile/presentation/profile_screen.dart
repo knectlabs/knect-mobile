@@ -18,6 +18,7 @@ import '../../../shared/widgets/profile_photo_avatar.dart';
 import '../../../shared/widgets/large_title.dart';
 import '../../../shared/widgets/navigation.dart';
 import 'profile_photo_screen.dart';
+import '../../documents/presentation/my_documents_screen.dart';
 
 /// Account tab: who the user is, their employee info, and sign-out.
 class ProfileScreen extends StatefulWidget {
@@ -184,6 +185,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       label: 'Profile photo',
                       onTap: () =>
                           pushPage(context, const ProfilePhotoScreen()),
+                    ),
+                    MenuTile(
+                      icon: Icons.folder_open_outlined,
+                      label: 'My documents',
+                      onTap: () =>
+                          pushPage(context, const MyDocumentsScreen()),
                     ),
                     MenuTile(
                       icon: Icons.devices_outlined,

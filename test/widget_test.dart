@@ -112,7 +112,11 @@ void main() {
     expect(find.text('rina.putri@acme.test'), findsOneWidget);
     expect(find.text('Employee'), findsOneWidget);
 
-    await tester.ensureVisible(find.byKey(const Key('profile.signOut')));
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('profile.signOut')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('profile.signOut')));
     await tester.pumpAndSettle();

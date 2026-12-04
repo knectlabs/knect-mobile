@@ -18,8 +18,9 @@ String formatIdr(String? amount) {
   if (intPart.isEmpty || !RegExp(r'^\d+$').hasMatch(intPart)) return raw;
 
   final grouped = _groupThousands(intPart);
-  final showCents =
-      centsPart.isNotEmpty && int.tryParse(centsPart) != null && int.parse(centsPart) != 0;
+  final showCents = centsPart.isNotEmpty &&
+      int.tryParse(centsPart) != null &&
+      int.parse(centsPart) != 0;
   final sign = negative ? '-' : '';
   return showCents ? 'Rp $sign$grouped,$centsPart' : 'Rp $sign$grouped';
 }
