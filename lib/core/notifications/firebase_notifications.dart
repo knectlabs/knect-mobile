@@ -23,13 +23,20 @@ class FirebaseNotifications {
     required ApiClient api,
     required DeviceIdentity deviceIdentity,
     FirebaseMessaging? messaging,
+    Stream<RemoteMessage>? foregroundMessages,
+    Stream<RemoteMessage>? openedMessages,
   })  : _api = api,
         _deviceIdentity = deviceIdentity,
-        _messaging = messaging ?? FirebaseMessaging.instance;
+        _messaging = messaging ?? FirebaseMessaging.instance,
+        _foregroundMessages = foregroundMessages ?? FirebaseMessaging.onMessage,
+        _openedMessages =
+            openedMessages ?? FirebaseMessaging.onMessageOpenedApp;
 
   final ApiClient _api;
   final DeviceIdentity _deviceIdentity;
   final FirebaseMessaging _messaging;
+  final Stream<RemoteMessage> _foregroundMessages;
+  final Stream<RemoteMessage> _openedMessages;
   StreamSubscription<String>? _tokenRefresh;
   StreamSubscription<RemoteMessage>? _foreground;
   StreamSubscription<RemoteMessage>? _opened;
@@ -47,27 +54,26 @@ class FirebaseNotifications {
 
   Future<void> start() async {
     if (_started) {
-      await _registerCurrentToken();
+      try {
+        await _registerCurrentToken();
+      } catch (_) {
+        // Retry on the next app resume if Firebase is unavailable.
+      }
       return;
     }
     _started = true;
-    final permission = await _messaging.requestPermission(
-      alert: true,
-      badge: true,
-      sound: true,
-    );
-    if (permission.authorizationStatus == AuthorizationStatus.denied) return;
-
-    _foreground = FirebaseMessaging.onMessage.listen((message) {
+    _foreground = _foregroundMessages.listen((message) {
       _onForeground?.call(message);
     });
-    _opened = FirebaseMessaging.onMessageOpenedApp.listen((message) {
+    _opened = _openedMessages.listen((message) {
       _onOpened?.call(message);
     });
     _tokenRefresh = _messaging.onTokenRefresh.listen((token) {
       unawaited(_register(token));
     });
     try {
+      await _messaging.requestPermission(alert: true, badge: true, sound: true);
+      // OS alert permission does not control authenticated Inbox refresh.
       await _registerCurrentToken();
       final initial = await _messaging.getInitialMessage();
       if (initial != null) _onOpened?.call(initial);
@@ -93,6 +99,7 @@ class FirebaseNotifications {
 
   Future<void> dispose() async {
     await _cancelSubscriptions();
+    _started = false;
   }
 
   Future<void> _cancelSubscriptions() async {

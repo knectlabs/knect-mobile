@@ -20,8 +20,10 @@ import 'features/approvals/data/approvals_repository.dart';
 import 'features/attendance/data/attendance_repository.dart';
 import 'features/auth/data/auth_repository.dart';
 import 'features/employee/data/directory_repository.dart';
+import 'features/documents/data/documents_repository.dart';
 import 'features/employee/data/employee_repository.dart';
 import 'features/notifications/data/notifications_repository.dart';
+import 'features/notifications/presentation/foreground_banner.dart';
 import 'features/payroll/data/payslip_repository.dart';
 import 'features/performance/data/performance_repository.dart';
 import 'features/reimbursement/data/reimbursement_repository.dart';
@@ -86,6 +88,8 @@ class KnectApp extends StatefulWidget {
 
 class _KnectAppState extends State<KnectApp> {
   late final AppRouter _appRouter;
+  final ForegroundNotificationOverlayController _bannerController =
+      ForegroundNotificationOverlayController();
 
   @override
   void initState() {
@@ -140,6 +144,8 @@ class _KnectAppState extends State<KnectApp> {
             create: (_) => PerformanceRepository(widget.apiClient)),
         RepositoryProvider(
             create: (_) => AnnouncementsRepository(widget.apiClient)),
+        RepositoryProvider(
+            create: (_) => DocumentsRepository(widget.apiClient)),
       ],
       child: BlocProvider.value(
         value: widget.authCubit,
@@ -149,6 +155,8 @@ class _KnectAppState extends State<KnectApp> {
             if (state.status == AuthStatus.authenticated &&
                 widget.firebaseNotifications != null) {
               unawaited(widget.firebaseNotifications!.start());
+            } else if (state.status != AuthStatus.authenticated) {
+              _bannerController.clearAll();
             }
           },
           child: MaterialApp.router(
@@ -179,11 +187,21 @@ class _KnectAppState extends State<KnectApp> {
     if (notification == null) {
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(notification.title ?? notification.body ?? 'New update'),
-        action: SnackBarAction(
-            label: 'View', onPressed: () => _openNotification(message)),
+    final overlay = _appRouter.navigatorKey.currentState?.overlay;
+    if (overlay == null) {
+      return;
+    }
+    final title = notification.title ?? 'New update';
+    final body = notification.body ?? '';
+    final dedupeKey =
+        message.messageId ?? '${title}_${body}_${message.data['targetId'] ?? ''}';
+    _bannerController.show(
+      overlay,
+      ForegroundBannerItem(
+        dedupeKey: dedupeKey,
+        title: title,
+        body: body,
+        onTap: () => _openNotification(message),
       ),
     );
   }

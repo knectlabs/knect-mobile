@@ -22,11 +22,49 @@ class _NotificationsCubit extends LoadCubit<List<AppNotification>> {
   final NotificationsRepository _repository;
   final UnreadCountCubit _unread;
   StreamSubscription<void>? _foregroundSub;
+  int _page = 1;
+  bool hasMore = false;
+  bool loadingMore = false;
 
   @override
   Future<void> close() async {
     await _foregroundSub?.cancel();
     return super.close();
+  }
+
+  @override
+  Future<void> load() async {
+    _page = 1;
+    try {
+      final res = await _repository.listPage(page: 1, limit: 25);
+      hasMore = res.hasMore;
+      emit(AsyncData(res.items));
+    } catch (_) {
+      return super.load();
+    }
+  }
+
+  Future<bool> loadMore() async {
+    if (!hasMore || loadingMore) return true;
+    final current = state.valueOrPrevious;
+    if (current == null) return true;
+    loadingMore = true;
+    try {
+      final res = await _repository.listPage(page: _page + 1, limit: 25);
+      _page += 1;
+      hasMore = res.hasMore;
+      final existingIds = current.map((e) => e.id).toSet();
+      final merged = [
+        ...current,
+        ...res.items.where((item) => !existingIds.contains(item.id)),
+      ];
+      emit(AsyncData(merged));
+      return true;
+    } catch (_) {
+      return false;
+    } finally {
+      loadingMore = false;
+    }
   }
 
   Future<void> markRead(AppNotification notification) async {
@@ -77,7 +115,8 @@ class NotificationsList extends StatelessWidget {
                       ],
                     )
                   : ListView.separated(
-                      itemCount: notifications.length + 1,
+                      itemCount:
+                          notifications.length + 1 + (cubit.hasMore ? 1 : 0),
                       separatorBuilder: (_, index) => index == 0
                           ? const SizedBox.shrink()
                           : const Divider(height: 1, indent: 72),
@@ -85,19 +124,44 @@ class NotificationsList extends StatelessWidget {
                         if (index == 0) {
                           final unread =
                               notifications.any((item) => item.unread);
-                          return Align(
-                            alignment: Alignment.centerRight,
-                            child: Padding(
-                              padding: const EdgeInsets.only(right: 8),
+                          return Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: TextButton(
+                                  onPressed: unread ? cubit.markAllRead : null,
+                                  child: const Text('Mark all as read'),
+                                ),
+                              ),
+                            ],
+                          );
+                        }
+                        if (index == notifications.length + 1) {
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            child: Center(
                               child: TextButton(
-                                onPressed: unread ? cubit.markAllRead : null,
-                                child: const Text('Mark all read'),
+                                onPressed: () async {
+                                  final ok = await cubit.loadMore();
+                                  if (!ok && context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Could not load more notifications. Try again later.',
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                },
+                                child: const Text('Load more'),
                               ),
                             ),
                           );
                         }
+                        final item = notifications[index - 1];
                         return _NotificationTile(
-                          notification: notifications[index - 1],
+                          notification: item,
                           onOpen: (notification) =>
                               _openNotification(context, cubit, notification),
                         );

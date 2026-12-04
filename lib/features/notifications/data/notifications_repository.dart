@@ -72,6 +72,28 @@ class NotificationsRepository {
         await _api.dio.get('/notifications/me', queryParameters: {'limit': 50}),
       ).map(AppNotification.fromJson).toList();
 
+  Future<({List<AppNotification> items, bool hasMore})> listPage({
+    int page = 1,
+    int limit = 25,
+  }) async {
+    final response = await _api.dio.get(
+      '/notifications/me',
+      queryParameters: {'page': page, 'limit': limit},
+    );
+    final items = dataList(response).map(AppNotification.fromJson).toList();
+    final raw = response.data;
+    var hasMore = false;
+    if (raw is Map<String, dynamic>) {
+      final meta = raw['meta'];
+      if (meta is Map<String, dynamic>) {
+        final currentPage = (meta['page'] as num?)?.toInt() ?? page;
+        final totalPages = (meta['totalPages'] as num?)?.toInt() ?? 1;
+        hasMore = currentPage < totalPages;
+      }
+    }
+    return (items: items, hasMore: hasMore);
+  }
+
   Future<int> unreadCount() async =>
       data(await _api.dio.get('/notifications/me/unread-count'))
           .integer('unread');
@@ -79,6 +101,12 @@ class NotificationsRepository {
   Future<void> markRead(String id) => _api.dio.post('/notifications/$id/read');
 
   Future<void> markAllRead() => _api.dio.post('/notifications/read-all');
+
+  Future<void> dismiss(String id) => _api.dio.delete('/notifications/$id');
+
+  Future<void> restore(String id) => _api.dio.post('/notifications/$id/restore');
+
+  Future<void> dismissRead() => _api.dio.post('/notifications/dismiss-read');
 }
 
 /// Unread badge count shared by the app bar bell; failures keep the last value.

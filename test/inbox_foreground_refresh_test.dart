@@ -22,6 +22,8 @@ class _FakeNotificationsRepository extends NotificationsRepository {
 
   int listCalls = 0;
   int unreadCalls = 0;
+  int markAllReadCalls = 0;
+  int dismissCalls = 0;
   final List<AppNotification> _items = [
     AppNotification.fromJson({
       'id': 'n-1',
@@ -52,6 +54,32 @@ class _FakeNotificationsRepository extends NotificationsRepository {
   }
 
   @override
+  Future<({List<AppNotification> items, bool hasMore})> listPage({
+    int page = 1,
+    int limit = 25,
+  }) async =>
+      (items: await list(), hasMore: false);
+
+  @override
+  Future<void> dismiss(String id) async {
+    dismissCalls++;
+  }
+
+  @override
+  Future<void> markAllRead() async {
+    markAllReadCalls++;
+    _items.clear();
+    _items.add(AppNotification.fromJson({
+      'id': 'n-1',
+      'type': 'OVERTIME_APPROVED',
+      'title': 'Initial notification',
+      'message': 'First item',
+      'createdAt': '2026-11-30T01:00:00.000Z',
+      'readAt': '2026-11-30T02:00:00.000Z',
+    }));
+  }
+
+  @override
   Future<int> unreadCount() async {
     unreadCalls++;
     return _items.where((n) => n.unread).length;
@@ -59,6 +87,47 @@ class _FakeNotificationsRepository extends NotificationsRepository {
 }
 
 void main() {
+  testWidgets(
+      'Talenta-style Inbox marks all read without bulk-delete or swipe-delete',
+      (tester) async {
+    final repo = _FakeNotificationsRepository();
+    final unread = UnreadCountCubit(repo);
+    final auth = AuthCubit(FakeAuthRepository());
+    await tester.pumpWidget(RepositoryProvider<NotificationsRepository>.value(
+      value: repo,
+      child: MultiBlocProvider(providers: [
+        BlocProvider.value(value: unread),
+        BlocProvider.value(value: auth),
+      ], child: const MaterialApp(home: Scaffold(body: NotificationsList()))),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Clear read'), findsNothing);
+    expect(find.byType(Dismissible), findsNothing);
+    await tester.drag(find.text('Initial notification'), const Offset(-700, 0));
+    await tester.pumpAndSettle();
+    expect(repo.dismissCalls, 0);
+    expect(find.text('Initial notification'), findsOneWidget);
+    await tester.tap(find.text('Mark all as read'));
+    await tester.pumpAndSettle();
+    expect(repo.markAllReadCalls, 1);
+    expect(unread.state, 0);
+    expect(find.text('Initial notification'), findsOneWidget);
+    expect(find.text('Clear read'), findsNothing);
+    expect(
+        tester
+            .widget<TextButton>(
+                find.widgetWithText(TextButton, 'Mark all as read'))
+            .onPressed,
+        isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    await tester.runAsync(() async {
+      await unread.close();
+      await auth.close();
+      await repo.dispose();
+    });
+  });
+
   testWidgets(
       'Inbox list and unread badge refresh automatically on foreground push without duplicate listeners',
       (tester) async {
