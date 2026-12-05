@@ -234,9 +234,10 @@ class _ScheduleCard extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 14, vertical: 10),
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             Text('Clock in',
+                                textAlign: TextAlign.center,
                                 style: theme.textTheme.bodySmall
                                     ?.copyWith(color: colors.onSurfaceVariant)),
                             const SizedBox(height: 2),
@@ -244,6 +245,7 @@ class _ScheduleCard extends StatelessWidget {
                               clockInTime == null
                                   ? '--:--'
                                   : Clock.hm(clockInTime, tz),
+                              textAlign: TextAlign.center,
                               style: theme.textTheme.titleMedium?.copyWith(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w600,
@@ -266,9 +268,10 @@ class _ScheduleCard extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 14, vertical: 10),
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             Text('Clock out',
+                                textAlign: TextAlign.center,
                                 style: theme.textTheme.bodySmall
                                     ?.copyWith(color: colors.onSurfaceVariant)),
                             const SizedBox(height: 2),
@@ -276,6 +279,7 @@ class _ScheduleCard extends StatelessWidget {
                               clockOutTime == null
                                   ? '--:--'
                                   : Clock.hm(clockOutTime, tz),
+                              textAlign: TextAlign.center,
                               style: theme.textTheme.titleMedium?.copyWith(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w600,

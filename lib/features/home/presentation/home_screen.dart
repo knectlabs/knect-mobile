@@ -239,11 +239,11 @@ class _ShiftCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Align(
-                      alignment: Alignment.centerLeft,
+                      alignment: Alignment.center,
                       child: SkeletonBox(height: 30, width: 176)),
                   SizedBox(height: 8),
                   Align(
-                      alignment: Alignment.centerLeft,
+                      alignment: Alignment.center,
                       child: SkeletonBox(height: 14, width: 200)),
                   SizedBox(height: 16),
                   SkeletonBox(height: 68),
@@ -287,8 +287,10 @@ class _ShiftCard extends StatelessWidget {
           ? ('Pending', StatusTone.warning)
           : record?.clockInAt != null
               ? record!.lateMinutes > 0
-                  ? ('Late ${Clock.duration(record.lateMinutes)}',
-                      StatusTone.warning)
+                  ? (
+                      'Late ${Clock.duration(record.lateMinutes)}',
+                      StatusTone.warning
+                    )
                   : ('On time', StatusTone.success)
               : (null, StatusTone.neutral);
 
@@ -304,6 +306,7 @@ class _ShiftCard extends StatelessWidget {
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (!schedule.scheduled) ...[
             Text('No shift today',
+                textAlign: TextAlign.center,
                 style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w700,
                   letterSpacing: -0.4,
@@ -311,12 +314,14 @@ class _ShiftCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               'Enjoy your day off. Tap Attendance today to view history.',
+              textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall
                   ?.copyWith(color: colors.onSurfaceVariant),
             ),
           ] else ...[
             Text(
                 '${Clock.hm(schedule.startsAt!, tz)} \u2013 ${Clock.hm(schedule.endsAt!, tz)}${overnight ? ' (+1d)' : ''}',
+                textAlign: TextAlign.center,
                 style: theme.textTheme.headlineMedium?.copyWith(
                     fontSize: 26,
                     height: 1.2,
@@ -325,6 +330,8 @@ class _ShiftCard extends StatelessWidget {
                     fontFeatures: const [ui.FontFeature.tabularFigures()])),
             const SizedBox(height: 6),
             Wrap(
+              alignment: WrapAlignment.center,
+              runAlignment: WrapAlignment.center,
               spacing: 8,
               runSpacing: 4,
               crossAxisAlignment: WrapCrossAlignment.center,
@@ -377,7 +384,7 @@ class _ShiftCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 14),
-            _ClockButtons(next: next.action),
+            _ClockButtons(next: next.action, needsClockIn: today.needsClockIn),
             if (next.action == null) ...[
               const SizedBox(height: 10),
               Text(
@@ -445,6 +452,36 @@ class _ShiftCard extends StatelessWidget {
               ]);
             }),
           ),
+          if (state is AsyncError<TodayStatus> && today != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              child: Semantics(
+                liveRegion: true,
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                  decoration: BoxDecoration(
+                    color: colors.surfaceContainer,
+                    borderRadius: BorderRadius.circular(KnectRadius.control),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                          'Could not refresh attendance. Showing last loaded data.',
+                          key: const Key('home.attendanceRefreshError'),
+                          style: theme.textTheme.bodySmall),
+                      Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            key: const Key('home.retryAttendance'),
+                            onPressed: context.read<TodayCubit>().load,
+                            child: const Text('Retry'),
+                          )),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           body,
         ],
       ),
@@ -469,7 +506,8 @@ class _MetaTag extends StatelessWidget {
           child: Text(
             label,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: color),
+            style:
+                Theme.of(context).textTheme.bodySmall?.copyWith(color: color),
           ),
         ),
       ],
@@ -541,12 +579,13 @@ class _AttendanceStatusPill extends StatelessWidget {
 }
 
 class _ClockButtons extends StatelessWidget {
-  const _ClockButtons({required this.next});
+  const _ClockButtons({required this.next, required this.needsClockIn});
   final ClockAction? next;
+  final bool needsClockIn;
 
   @override
   Widget build(BuildContext context) {
-    final clockIn = next == ClockAction.clockIn;
+    final clockIn = needsClockIn;
     return FilledButton.icon(
       key: Key(clockIn ? 'home.clockIn' : 'home.clockOut'),
       onPressed: next == null ? null : () => openClock(context, next!),
@@ -920,11 +959,12 @@ class _AttendanceTime extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             label,
+            textAlign: TextAlign.center,
             style: theme.textTheme.bodySmall?.copyWith(
               color: colors.onSurfaceVariant,
               fontWeight: FontWeight.w500,
@@ -932,6 +972,7 @@ class _AttendanceTime extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Wrap(
+            alignment: WrapAlignment.center,
             spacing: 6,
             runSpacing: 2,
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -941,7 +982,8 @@ class _AttendanceTime extends StatelessWidget {
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
-                  color: time == null ? colors.onSurfaceVariant : colors.onSurface,
+                  color:
+                      time == null ? colors.onSurfaceVariant : colors.onSurface,
                   fontFeatures: const [ui.FontFeature.tabularFigures()],
                 ),
               ),
