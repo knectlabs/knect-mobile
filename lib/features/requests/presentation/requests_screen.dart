@@ -8,6 +8,8 @@ import '../../../core/async/async_value.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/time/format.dart';
 import '../../../core/theme/knect_tokens.dart';
+import '../../../shared/widgets/brand_light.dart';
+import '../../../shared/widgets/large_title.dart';
 import '../../../shared/widgets/navigation.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/knect_bottom_sheet.dart';
@@ -92,7 +94,6 @@ class _RequestsScreenState extends State<RequestsScreen> {
     final role = context.select((AuthCubit cubit) => cubit.state.user?.role);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Requests')),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('requests.new'),
         tooltip: 'New request',
@@ -100,26 +101,41 @@ class _RequestsScreenState extends State<RequestsScreen> {
         icon: const Icon(Icons.add),
         label: const Text('Request'),
       ),
-      body: RefreshIndicator(
-        onRefresh: context.read<RequestsCubit>().load,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-              KnectSpacing.xl, KnectSpacing.xxl, KnectSpacing.xl, 96),
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (canApprove(role)) ...[
-              Card(
-                margin: EdgeInsets.zero,
-                child: ListTile(
-                  leading: Icon(Icons.fact_check_outlined,
-                      color: theme.colorScheme.primary),
-                  title: const Text('Approval inbox'),
-                  subtitle: const Text('Requests from your team'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => pushPage(context, const ApprovalsScreen()),
-                ),
-              ),
-              const SizedBox(height: 16),
-            ],
+            const LargeTitle('Requests'),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: context.read<RequestsCubit>().load,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(
+                      KnectSpacing.xl, KnectSpacing.sm, KnectSpacing.xl, 96),
+                  children: [
+                    if (canApprove(role)) ...[
+                      Card(
+                        margin: EdgeInsets.zero,
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20)),
+                        clipBehavior: Clip.antiAlias,
+                        child: BrandLight(
+                          child: ListTile(
+                            contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 6),
+                            leading: Icon(Icons.fact_check_outlined,
+                                color: theme.colorScheme.primary),
+                            title: const Text('Approval inbox',
+                                style: TextStyle(fontWeight: FontWeight.w600)),
+                            subtitle: const Text('Requests from your team'),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () =>
+                                pushPage(context, const ApprovalsScreen()),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
             SegmentedButton<_Kind>(
               showSelectedIcon: false,
               segments: const [
@@ -164,6 +180,10 @@ class _RequestsScreenState extends State<RequestsScreen> {
                     empty: 'No corrections yet',
                   ),
               },
+            ),
+          ],
+        ),
+              ),
             ),
           ],
         ),

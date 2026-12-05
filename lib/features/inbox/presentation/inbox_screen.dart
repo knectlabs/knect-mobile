@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../shared/widgets/large_title.dart';
 import '../../../shared/widgets/navigation.dart';
 import '../../approvals/presentation/approvals_screen.dart';
 import '../../auth/application/auth_cubit.dart';
@@ -18,34 +19,59 @@ class InboxScreen extends StatelessWidget {
     );
 
     if (!approver) {
-      return Scaffold(
-          appBar: AppBar(title: const Text('Inbox')),
-          body: const NotificationsList());
+      return const Scaffold(
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              LargeTitle('Inbox'),
+              Expanded(child: NotificationsList()),
+            ],
+          ),
+        ),
+      );
     }
 
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        appBar: AppBar(
-            title: const Text('Inbox'),
-            actions: [
-              IconButton(
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              LargeTitle(
+                'Inbox',
+                action: IconButton(
                   tooltip: 'Approval history',
                   onPressed: () => pushPage(context, const ApprovalsScreen()),
-                  icon: const Icon(Icons.history)),
+                  icon: const Icon(Icons.history_rounded),
+                ),
+              ),
+              const TabBar(
+                tabs: [
+                  Tab(
+                    child: Text(
+                      'Notifications',
+                      textAlign: TextAlign.center,
+                      softWrap: true,
+                    ),
+                  ),
+                  Tab(
+                    child: Text(
+                      'Need My Approval',
+                      textAlign: TextAlign.center,
+                      softWrap: true,
+                    ),
+                  ),
+                ],
+              ),
+              const Expanded(
+                child: TabBarView(
+                  children: [NotificationsList(), ApprovalList(pending: true)],
+                ),
+              ),
             ],
-            bottom: const TabBar(
-              tabs: [
-                Tab(
-                    child: Text('Notifications',
-                        textAlign: TextAlign.center, softWrap: true)),
-                Tab(
-                    child: Text('Need My Approval',
-                        textAlign: TextAlign.center, softWrap: true)),
-              ],
-            )),
-        body: const TabBarView(
-          children: [NotificationsList(), ApprovalList(pending: true)],
+          ),
         ),
       ),
     );

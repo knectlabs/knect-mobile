@@ -5,8 +5,7 @@ import 'package:knect_mobile/shared/widgets/startup_splash.dart';
 import 'package:knect_mobile/core/theme/app_theme.dart';
 
 void main() {
-  testWidgets('startup waits for animation and session exactly once',
-      (tester) async {
+  testWidgets('startup waits for session exactly once', (tester) async {
     final session = Completer<void>();
     var calls = 0;
     await tester.pumpWidget(MaterialApp(
@@ -42,6 +41,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Login'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+  testWidgets('ready session is not delayed for the splash animation',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+        home: StartupSplash(
+            initialize: () async {}, child: const Text('Ready immediately'))));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('Ready immediately'), findsOneWidget);
+    expect(find.byType(SplashArtwork), findsNothing);
   });
   testWidgets('startup timeout releases the screen', (tester) async {
     await tester.pumpWidget(MaterialApp(

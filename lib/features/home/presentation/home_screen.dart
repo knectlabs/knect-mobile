@@ -4,10 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../shared/widgets/clock_action_buttons.dart';
+import '../../../shared/widgets/brand_light.dart';
+import '../../requests/data/requests_repository.dart';
+import '../../requests/presentation/requests_screen.dart';
 import '../../../shared/widgets/knect_feature_icon.dart';
 import '../../../shared/widgets/knect_bottom_sheet.dart';
-import '../../../shared/widgets/section_header.dart';
 import '../../../shared/widgets/skeleton_box.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../core/async/async_value.dart';
@@ -43,7 +44,8 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final user = context.select((AuthCubit cubit) => cubit.state.user);
-    final profile = context.watch<ProfileCubit>().state.valueOrPrevious;
+    final profileState = context.watch<ProfileCubit>().state;
+    final profile = profileState.valueOrPrevious;
     final name = profile?.fullName ?? user?.email.split('@').first ?? 'Welcome';
     final hour = Clock.toZone(DateTime.now(), user?.organization.timezone).hour;
     final greeting = hour < 11
@@ -103,65 +105,74 @@ class HomeScreen extends StatelessWidget {
                 child: ListView(
                   padding: const EdgeInsets.only(bottom: 24),
                   children: [
-                    Container(
-                      padding: const EdgeInsets.fromLTRB(20, 24, 12, 24),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surface,
-                        borderRadius: const BorderRadius.vertical(
-                            bottom: Radius.circular(16)),
-                      ),
-                      child: Row(
-                        children: [
-                          ProfilePhotoAvatar(
-                              name: name,
-                              photoUrl: profile?.profilePhotoUrl,
-                              radius: 22),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  greeting,
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    color: theme.colorScheme.onSurface,
-                                  ),
-                                ),
-                                Text(
-                                  name,
-                                  key: const Key('home.name'),
-                                  style: theme.textTheme.titleLarge?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    color: theme.colorScheme.onSurface,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            key: const Key('home.notifications'),
-                            tooltip: 'Notifications',
-                            color: theme.colorScheme.onSurface,
-                            onPressed: () {
-                              context.read<UnreadCountCubit>().refresh();
-                              context.go(AppRoutes.inbox);
-                            },
-                            icon: Badge(
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 12, 0),
+                      child: Row(children: [
+                        const Expanded(child: KnectWordmark(size: 26)),
+                        IconButton(
+                          key: const Key('home.notifications'),
+                          tooltip: 'Notifications',
+                          onPressed: () {
+                            context.read<UnreadCountCubit>().refresh();
+                            context.go(AppRoutes.inbox);
+                          },
+                          icon: Badge(
                               isLabelVisible: unread > 0,
                               label: Text(unread > 99 ? '99+' : '$unread'),
-                              child: const Icon(Icons.notifications_none),
-                            ),
-                          ),
-                        ],
-                      ),
+                              child: const Icon(Icons.notifications_none)),
+                        ),
+                        IconButton(
+                            tooltip: 'Account',
+                            onPressed: () => context.go(AppRoutes.account),
+                            icon: ProfilePhotoAvatar(
+                                name: name,
+                                photoUrl: profile?.profilePhotoUrl,
+                                radius: 18)),
+                      ]),
                     ),
+                    Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(greeting,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                      color:
+                                          theme.colorScheme.onSurfaceVariant)),
+                              const SizedBox(height: 4),
+                              if (profile == null &&
+                                  profileState is AsyncLoading)
+                                const Padding(
+                                    padding: EdgeInsets.symmetric(vertical: 4),
+                                    child: SkeletonBox(width: 180, height: 28))
+                              else
+                                Text(name,
+                                    key: const Key('home.name'),
+                                    style: theme.textTheme.headlineMedium
+                                        ?.copyWith(
+                                            fontFamily: 'Newsreader',
+                                            fontSize: 28,
+                                            height: 1.15,
+                                            fontWeight: FontWeight.w500)),
+                              const SizedBox(height: 6),
+                              Text(
+                                  Clock.date(
+                                      Clock.today(user?.organization.timezone)),
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                      color:
+                                          theme.colorScheme.onSurfaceVariant)),
+                            ])),
                     const Padding(
-                        padding: EdgeInsets.fromLTRB(20, 24, 20, 24),
+                        padding: EdgeInsets.fromLTRB(20, 20, 20, 16),
                         child: _ShiftCard()),
                     Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         child: _AppGrid(apps: apps)),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 12),
+                    const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 20),
+                        child: _RecentRequests()),
+                    const SizedBox(height: 20),
                     const Padding(
                         padding: EdgeInsets.symmetric(horizontal: 20),
                         child: _AnnouncementsPreview()),
@@ -192,7 +203,18 @@ class _ShiftCard extends StatelessWidget {
     final today = state.valueOrPrevious;
 
     Widget body;
-    var title = 'Today';
+    final summary = today == null
+        ? null
+        : today.schedule.pendingClockIn != null ||
+                today.schedule.pendingClockOut != null
+            ? 'Pending approval'
+            : today.hasClockOut
+                ? 'Completed'
+                : today.hasClockIn
+                    ? 'Clocked in'
+                    : today.schedule.scheduled
+                        ? 'Not clocked in'
+                        : 'Day off';
     if (today == null) {
       body = state is AsyncError<TodayStatus>
           ? Padding(
@@ -213,16 +235,21 @@ class _ShiftCard extends StatelessWidget {
           : const Padding(
               padding: EdgeInsets.all(16),
               child: Column(children: [
-                SkeletonBox(height: 24),
+                SkeletonBox(height: 32, width: 192),
+                SizedBox(height: 8),
+                SkeletonBox(height: 16, width: 160),
+                SizedBox(height: 20),
+                Row(children: [
+                  Expanded(child: SkeletonBox(height: 44)),
+                  SizedBox(width: 16),
+                  Expanded(child: SkeletonBox(height: 44))
+                ]),
                 SizedBox(height: 16),
                 SkeletonBox(height: 48),
-                SizedBox(height: 12),
-                SkeletonBox(),
               ]));
     } else {
       final schedule = today.schedule;
       final tz = schedule.timezone;
-      title = 'Shift schedule for ${Clock.date(schedule.date)}';
       final next = today.next(DateTime.now());
       final record = today.record;
       final utc = 'UTC+${Clock.offsetOf(tz).inHours}';
@@ -243,100 +270,117 @@ class _ShiftCard extends StatelessWidget {
                           : 'You have not clocked in yet';
 
       body = Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-        child: Column(
-          children: [
-            if (!schedule.scheduled) ...[
-              Text(
-                'No shift today',
-                style: theme.textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 4),
-              Text('Enjoy your day off.', style: theme.textTheme.bodyMedium),
-            ] else ...[
-              Wrap(
-                alignment: WrapAlignment.center,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                children: [
-                  Text(
-                    schedule.shiftName ?? 'Shift',
-                    style: theme.textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  if ((schedule.office?.name ?? schedule.officeName) != null)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: colors.primaryContainer,
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                      child: Text(
-                        schedule.office?.name ?? schedule.officeName!,
-                        style: theme.textTheme.labelSmall,
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text.rich(
-                TextSpan(
-                  text: '${Clock.hm(schedule.startsAt!, tz)} - '
-                      '${Clock.hm(schedule.endsAt!, tz)}',
-                  style: theme.textTheme.titleLarge?.copyWith(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (!schedule.scheduled) ...[
+            Text('No shift today', style: theme.textTheme.titleLarge),
+            const SizedBox(height: 8),
+            const Text('Enjoy your day off.'),
+          ] else ...[
+            Text(
+                '${Clock.hm(schedule.startsAt!, tz)} \u2013 ${Clock.hm(schedule.endsAt!, tz)}${overnight ? ' (+1d)' : ''}',
+                style: theme.textTheme.headlineMedium?.copyWith(
+                    fontSize: 28,
+                    height: 1.2,
+                    letterSpacing: -.6,
                     fontWeight: FontWeight.w700,
-                    fontFeatures: const [ui.FontFeature.tabularFigures()],
-                  ),
-                  children: [
-                    if (overnight)
-                      TextSpan(
-                          text: ' (+1d)', style: theme.textTheme.bodyMedium),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-              _ClockButtons(next: next.action),
-              const SizedBox(height: 12),
+                    fontFeatures: const [ui.FontFeature.tabularFigures()])),
+            const SizedBox(height: 8),
+            Text(schedule.shiftName ?? 'Shift',
+                style: theme.textTheme.bodyMedium),
+            if ((schedule.office?.name ?? schedule.officeName) != null)
+              Text(schedule.office?.name ?? schedule.officeName!,
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(color: colors.onSurfaceVariant)),
+            const SizedBox(height: 12),
+            Divider(color: colors.outlineVariant),
+            const SizedBox(height: 8),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(
+                  child: _AttendanceTime(
+                      label: 'Clock in',
+                      time: record?.clockInAt ??
+                          schedule.pendingClockIn?.occurredAt,
+                      pending: record?.clockInAt == null &&
+                          schedule.pendingClockIn != null,
+                      timezone: tz)),
+              const SizedBox(width: 16),
+              Expanded(
+                  child: _AttendanceTime(
+                      label: 'Clock out',
+                      time: record?.clockOutAt ??
+                          schedule.pendingClockOut?.occurredAt,
+                      pending: record?.clockOutAt == null &&
+                          schedule.pendingClockOut != null,
+                      timezone: tz)),
+            ]),
+            const SizedBox(height: 16),
+            _ClockButtons(next: next.action),
+            if (next.action == null) ...[
+              const SizedBox(height: 8),
               Text(status,
-                  style: theme.textTheme.bodySmall,
-                  textAlign: TextAlign.center),
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(color: colors.onSurfaceVariant)),
             ],
           ],
-        ),
+        ]),
       );
     }
 
     return Card(
-      child: Column(
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      clipBehavior: Clip.antiAlias,
+      child: BrandLight(
+          child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 8, 0),
-            child: Row(
-              children: [
-                Icon(Icons.event_outlined,
-                    size: 18, color: colors.onSurfaceVariant),
-                const SizedBox(width: 8),
+            padding: const EdgeInsets.fromLTRB(8, 4, 16, 0),
+            child: LayoutBuilder(builder: (context, constraints) {
+              final heading = TextButton(
+                key: const Key('home.liveAttendance'),
+                style: TextButton.styleFrom(
+                    foregroundColor: colors.onSurface,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    minimumSize: const Size(0, 48)),
+                onPressed: () => pushPage(context, const AttendanceScreen()),
+                child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                  Flexible(child: Text('Attendance today')),
+                  SizedBox(width: 4),
+                  Icon(Icons.chevron_right, size: 16),
+                ]),
+              );
+              final badge = summary == null
+                  ? const SizedBox.shrink()
+                  : StatusChip(summary,
+                      tone: summary == 'Pending approval'
+                          ? StatusTone.warning
+                          : StatusTone.neutral);
+              if (constraints.maxWidth < 300 ||
+                  MediaQuery.textScalerOf(context).scale(14) > 18) {
+                return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      heading,
+                      if (summary != null)
+                        Padding(
+                            padding: const EdgeInsets.only(left: 8, bottom: 8),
+                            child: badge)
+                    ]);
+              }
+              return Row(children: [
                 Expanded(
-                  child: Text(title,
-                      style: theme.textTheme.labelLarge
-                          ?.copyWith(color: colors.onSurfaceVariant)),
-                ),
-              ],
-            ),
+                    child:
+                        Align(alignment: Alignment.centerLeft, child: heading)),
+                badge
+              ]);
+            }),
           ),
           body,
-          const Divider(),
-          TextButton(
-            key: const Key('home.liveAttendance'),
-            style: TextButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-            onPressed: () => pushPage(context, const AttendanceScreen()),
-            child: const Text('Open Live Attendance'),
-          ),
         ],
-      ),
+      )),
     );
   }
 }
@@ -346,13 +390,20 @@ class _ClockButtons extends StatelessWidget {
   final ClockAction? next;
 
   @override
-  Widget build(BuildContext context) => ClockActionButtons(
-        keyPrefix: 'home',
-        canClockIn: next == ClockAction.clockIn,
-        canClockOut: next == ClockAction.clockOut,
-        onClockIn: () => openClock(context, ClockAction.clockIn),
-        onClockOut: () => openClock(context, ClockAction.clockOut),
-      );
+  Widget build(BuildContext context) {
+    final clockIn = next == ClockAction.clockIn;
+    return FilledButton.icon(
+      key: Key(clockIn ? 'home.clockIn' : 'home.clockOut'),
+      onPressed: next == null ? null : () => openClock(context, next!),
+      style: FilledButton.styleFrom(
+          minimumSize: const Size.fromHeight(52),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+      icon:
+          Icon(clockIn ? Icons.login_rounded : Icons.logout_rounded, size: 20),
+      label: Text(clockIn ? 'Clock In' : 'Clock Out'),
+    );
+  }
 }
 
 /* Apps */
@@ -380,25 +431,25 @@ class _AppTile extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       onTap: onTap,
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisAlignment: MainAxisAlignment.start,
         children: [
+          const SizedBox(height: 6),
           Container(
-            width: 46,
-            height: 46,
+            width: 48,
+            height: 48,
             decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainerHigh,
+              color: theme.colorScheme.primaryContainer,
               borderRadius: BorderRadius.circular(14),
             ),
             child: KnectFeatureIcon(
-                icon: icon,
-                size: 26,
-                color: theme.colorScheme.onSurfaceVariant),
+                icon: icon, size: 24, color: theme.colorScheme.primary),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Text(
             label,
             textAlign: TextAlign.center,
             maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: theme.textTheme.labelMedium,
           ),
         ],
@@ -420,37 +471,33 @@ class _AppGrid extends StatelessWidget {
     final overflow = apps.length > 8;
     final visible = overflow ? apps.take(7).toList() : apps;
 
-    return Card(
-      margin: EdgeInsets.zero,
-      child: GridView.count(
-        crossAxisCount: MediaQuery.textScalerOf(context).scale(14) > 21 ? 3 : 4,
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _HomeSectionHeader(
+          title: 'Services', onAction: () => _showAllApps(context, apps)),
+      GridView.count(
+        crossAxisCount: MediaQuery.textScalerOf(context).scale(14) > 21 ? 2 : 4,
         shrinkWrap: true,
-        // Explicit padding; otherwise the grid inherits the status-bar inset.
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
+        padding: const EdgeInsets.only(top: 6),
         physics: const NeverScrollableScrollPhysics(),
-        mainAxisExtent: 112 * MediaQuery.textScalerOf(context).scale(14) / 14,
+        mainAxisExtent:
+            (64 + 44 * MediaQuery.textScalerOf(context).scale(14) / 14)
+                .ceilToDouble(),
         children: [
           for (final app in visible)
             KeyedSubtree(
-              key: Key('home.app.${app.label}'),
-              child: _AppTile(
-                icon: app.icon,
-                label: app.label,
-                onTap: app.onTap,
-              ),
-            ),
+                key: Key('home.app.${app.label}'),
+                child: _AppTile(
+                    icon: app.icon, label: app.label, onTap: app.onTap)),
           if (overflow)
             KeyedSubtree(
-              key: const Key('home.app.All Apps'),
-              child: _AppTile(
-                icon: Icons.apps_outlined,
-                label: 'All Apps',
-                onTap: () => _showAllApps(context, apps),
-              ),
-            ),
+                key: const Key('home.app.All Apps'),
+                child: _AppTile(
+                    icon: Icons.apps_outlined,
+                    label: 'All Apps',
+                    onTap: () => _showAllApps(context, apps))),
         ],
       ),
-    );
+    ]);
   }
 
   void _showAllApps(BuildContext context, List<_App> apps) {
@@ -459,11 +506,12 @@ class _AppGrid extends StatelessWidget {
         child: Builder(
           builder: (sheetContext) => GridView.count(
             crossAxisCount:
-                MediaQuery.textScalerOf(context).scale(14) > 21 ? 3 : 4,
+                MediaQuery.textScalerOf(context).scale(14) > 21 ? 2 : 4,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             mainAxisExtent:
-                100 * MediaQuery.textScalerOf(context).scale(14) / 14,
+                (64 + 44 * MediaQuery.textScalerOf(context).scale(14) / 14)
+                    .ceilToDouble(),
             children: [
               for (final app in apps)
                 KeyedSubtree(
@@ -515,28 +563,25 @@ class _AnnouncementsPreview extends StatelessWidget {
     }
     final latest = announcements.take(3).toList();
 
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 12, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            KeyedSubtree(
-                key: const Key('home.announcements.viewAll'),
-                child: SectionHeader(
-                    title: 'Announcements',
-                    onAction: () =>
-                        pushPage(context, const AnnouncementsScreen()))),
-            for (var i = 0; i < latest.length; i++) ...[
-              if (i > 0) const Divider(height: 1),
-              _PreviewRow(announcement: latest[i], tz: tz),
-            ],
-            const SizedBox(height: 4),
-          ],
-        ),
-      ),
-    );
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _HomeSectionHeader(
+          title: 'Announcements',
+          actionKey: const Key('home.announcements.viewAll'),
+          onAction: () => pushPage(context, const AnnouncementsScreen())),
+      Card(
+          margin: EdgeInsets.zero,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          clipBehavior: Clip.antiAlias,
+          child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Column(children: [
+                for (var i = 0; i < latest.length; i++) ...[
+                  if (i > 0) const Divider(height: 1),
+                  _PreviewRow(announcement: latest[i], tz: tz),
+                ],
+              ]))),
+    ]);
   }
 }
 
@@ -561,7 +606,7 @@ class _PreviewRow extends StatelessWidget {
         AnnouncementDetailScreen(announcement: announcement),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(0, 12, 8, 12),
+        padding: const EdgeInsets.symmetric(vertical: 12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -581,6 +626,8 @@ class _PreviewRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.labelSmall
                         ?.copyWith(color: colors.onSurfaceVariant),
                   ),
@@ -674,4 +721,170 @@ class _DirectReports extends StatelessWidget {
       ),
     );
   }
+}
+
+class _AttendanceTime extends StatelessWidget {
+  const _AttendanceTime(
+      {required this.label,
+      required this.time,
+      required this.pending,
+      required this.timezone});
+  final String label;
+  final DateTime? time;
+  final bool pending;
+  final String timezone;
+  @override
+  Widget build(BuildContext context) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: 4),
+        Text(time == null ? '\u2014' : Clock.hm(time!, timezone),
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontFeatures: const [ui.FontFeature.tabularFigures()])),
+        if (pending) const Text('Pending approval'),
+      ]);
+}
+
+class _RecentRequests extends StatelessWidget {
+  const _RecentRequests();
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<RequestsCubit>().state;
+    final overview = state.valueOrPrevious;
+    final theme = Theme.of(context);
+    Widget content;
+    if (overview == null) {
+      content = state is AsyncError<RequestsOverview>
+          ? ErrorView(
+              message: failureMessage(state.failure),
+              onRetry: context.read<RequestsCubit>().load)
+          : const Padding(
+              padding: EdgeInsets.all(16), child: SkeletonBox(height: 64));
+    } else {
+      final requests = <EmployeeRequest>[
+        ...overview.leave,
+        ...overview.overtime,
+        ...overview.corrections
+      ]..sort((a, b) => b.submittedAt.compareTo(a.submittedAt));
+      content = requests.isEmpty
+          ? Padding(
+              padding: const EdgeInsets.all(18),
+              child: Text('Your requests will appear here.',
+                  style: theme.textTheme.bodyMedium
+                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant)))
+          : Column(children: [
+              for (var i = 0; i < requests.take(2).length; i++) ...[
+                if (i > 0) const Divider(height: 1),
+                Builder(builder: (context) {
+                  final request = requests[i];
+                  final (title, subtitle, icon, type) = switch (request) {
+                    LeaveRequest r => (
+                        r.leaveTypeName,
+                        '${Clock.shortDate(r.startDate)} \u2013 ${Clock.shortDate(r.endDate)}',
+                        Icons.event_outlined,
+                        'LEAVE_REQUEST'
+                      ),
+                    OvertimeRequest r => (
+                        'Overtime',
+                        '${Clock.shortDate(r.date)} \u2013 ${Clock.duration(r.requestedMinutes)}',
+                        Icons.more_time_outlined,
+                        'OVERTIME_REQUEST'
+                      ),
+                    CorrectionRequest r => (
+                        'Attendance correction',
+                        Clock.shortDate(r.date),
+                        Icons.edit_calendar_outlined,
+                        'ATTENDANCE_CORRECTION'
+                      ),
+                  };
+                  return InkWell(
+                      key: Key('home.request.${request.id}'),
+                      onTap: () => pushPage(
+                          context,
+                          RequestTargetScreen(
+                              target: RequestTarget(
+                                  type: type,
+                                  id: request.id,
+                                  approvalId: request.approvalId))),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 14),
+                        child: LayoutBuilder(builder: (context, constraints) {
+                          final compact = constraints.maxWidth >= 300 &&
+                              MediaQuery.textScalerOf(context).scale(14) <= 18;
+                          return Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Icon(icon,
+                                    size: 22, color: theme.colorScheme.primary),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                    child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                      Text(title,
+                                          style: theme.textTheme.titleSmall),
+                                      const SizedBox(height: 4),
+                                      Text(subtitle,
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                                  color: theme.colorScheme
+                                                      .onSurfaceVariant)),
+                                      if (!compact) ...[
+                                        const SizedBox(height: 8),
+                                        StatusChip.approval(request.status)
+                                      ],
+                                    ])),
+                                if (compact) ...[
+                                  const SizedBox(width: 12),
+                                  StatusChip.approval(request.status)
+                                ],
+                              ]);
+                        }),
+                      ));
+                }),
+              ]
+            ]);
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _HomeSectionHeader(
+          title: 'Recent requests',
+          onAction: () => context.go(AppRoutes.requests)),
+      Card(
+          margin: EdgeInsets.zero,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          clipBehavior: Clip.antiAlias,
+          child: SizedBox(width: double.infinity, child: content)),
+    ]);
+  }
+}
+
+class _HomeSectionHeader extends StatelessWidget {
+  const _HomeSectionHeader(
+      {required this.title, required this.onAction, this.actionKey});
+  final String title;
+  final VoidCallback onAction;
+  final Key? actionKey;
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        Expanded(
+            child: Text(title,
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(fontSize: 18, fontWeight: FontWeight.w700))),
+        TextButton(
+            key: actionKey,
+            onPressed: onAction,
+            style: TextButton.styleFrom(
+                textStyle: Theme.of(context)
+                    .textTheme
+                    .labelMedium
+                    ?.copyWith(fontWeight: FontWeight.w600),
+                minimumSize: const Size(48, 48),
+                padding: const EdgeInsets.only(left: 12)),
+            child: const Text('View all')),
+      ]);
 }

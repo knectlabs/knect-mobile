@@ -363,3 +363,37 @@ Not yet installed on Pixel; last installed APK is +9.
 Talenta Inbox release preparation: build +10 (versionCode 2010) compiled after
 165 full mobile tests and clean analyzer. APK ready but not installed because
 Pixel was disconnected. Last installed build remains +9 until a later install.
+
+
+## Approved Knect Home and splash direction (2026-12-05)
+
+The user approved two new image previews and explicitly requested integration.
+This supersedes the December 4 keep-existing visual restriction for Home and
+StartupSplash, while preserving existing HR flows, routes and permissions.
+
+Home uses an ink/violet hierarchy, a Newsreader editorial greeting/name and
+schedule, stable grain/light on the attendance card, consistent local service
+icons, and a latest-two employee request preview backed by RequestsCubit.
+The card shows actual clock times, explicit pending approval and exactly the
+currently available clock action; completed/closed windows disable the action.
+The existing Live Attendance route stays available. No geofence, selfie, approval
+or server validation changes are made. The five existing tab destinations are
+retained in a rounded navigation surface, with extra height at larger text sizes.
+Mockup sample data is never displayed in production.
+
+Splash uses a typographic Knect wordmark, violet directional light/fine grain,
+800ms finite visual sweep and 180ms exit fade. Session readiness ends the splash
+immediately without a minimum animation wait. Existing six-second failure escape
+is preserved. Reduced motion disables the sweep, fade and indeterminate loading.
+Android native launch backgrounds match the light/dark Flutter surface edges.
+
+Roboto remains for controls/body. Newsreader is bundled locally for the editorial
+role only, with its SIL Open Font License in assets/fonts/Newsreader-OFL.txt.
+Source: https://github.com/google/fonts/tree/main/ofl/newsreader .
+No remote font request or runtime animation/asset dependency is added.
+Primary #5B50EB is a slightly deeper variant of the approved #635BFF: text on the
+lightest lavender surface passes 4.52:1; secondary #596471 passes 4.92:1 there.
+Dark mode continues to follow the system, using existing lilac/neutral tokens.
+
+Build number advances to +11. See workspace mobile-redesign evidence/report for
+actual tests, build and device status. No backend/admin changes or deployment.

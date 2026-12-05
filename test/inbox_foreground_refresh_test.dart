@@ -24,6 +24,8 @@ class _FakeNotificationsRepository extends NotificationsRepository {
   int unreadCalls = 0;
   int markAllReadCalls = 0;
   int dismissCalls = 0;
+  int restoreCalls = 0;
+  int dismissReadCalls = 0;
   final List<AppNotification> _items = [
     AppNotification.fromJson({
       'id': 'n-1',
@@ -33,6 +35,7 @@ class _FakeNotificationsRepository extends NotificationsRepository {
       'createdAt': '2026-11-30T01:00:00.000Z',
     }),
   ];
+  final Map<String, AppNotification> _dismissed = {};
 
   void addRemoteNotification() {
     _items.insert(
@@ -63,6 +66,25 @@ class _FakeNotificationsRepository extends NotificationsRepository {
   @override
   Future<void> dismiss(String id) async {
     dismissCalls++;
+    final idx = _items.indexWhere((n) => n.id == id);
+    if (idx != -1) {
+      _dismissed[id] = _items.removeAt(idx);
+    }
+  }
+
+  @override
+  Future<void> restore(String id) async {
+    restoreCalls++;
+    final removed = _dismissed.remove(id);
+    if (removed != null) {
+      _items.insert(0, removed);
+    }
+  }
+
+  @override
+  Future<void> dismissRead() async {
+    dismissReadCalls++;
+    _items.removeWhere((n) => !n.unread);
   }
 
   @override
@@ -88,7 +110,7 @@ class _FakeNotificationsRepository extends NotificationsRepository {
 
 void main() {
   testWidgets(
-      'Talenta-style Inbox marks all read without bulk-delete or swipe-delete',
+      'Inbox supports swipe-to-delete with undo and mark all read without clear read or delete button',
       (tester) async {
     final repo = _FakeNotificationsRepository();
     final unread = UnreadCountCubit(repo);
@@ -101,17 +123,28 @@ void main() {
       ], child: const MaterialApp(home: Scaffold(body: NotificationsList()))),
     ));
     await tester.pumpAndSettle();
+
     expect(find.text('Clear read'), findsNothing);
-    expect(find.byType(Dismissible), findsNothing);
+    expect(find.byTooltip('Delete notification'), findsNothing);
+    expect(find.byType(Dismissible), findsOneWidget);
+
+    // Swipe left to delete -> Undo restores it.
     await tester.drag(find.text('Initial notification'), const Offset(-700, 0));
     await tester.pumpAndSettle();
-    expect(repo.dismissCalls, 0);
+    expect(repo.dismissCalls, 1);
+    expect(find.text('Initial notification'), findsNothing);
+    expect(find.text('Undo'), findsOneWidget);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(repo.restoreCalls, 1);
     expect(find.text('Initial notification'), findsOneWidget);
+
+    // Mark all read -> Mark all read disabled, still no Clear read button.
     await tester.tap(find.text('Mark all as read'));
     await tester.pumpAndSettle();
     expect(repo.markAllReadCalls, 1);
     expect(unread.state, 0);
-    expect(find.text('Initial notification'), findsOneWidget);
     expect(find.text('Clear read'), findsNothing);
     expect(
         tester
@@ -119,6 +152,7 @@ void main() {
                 find.widgetWithText(TextButton, 'Mark all as read'))
             .onPressed,
         isNull);
+
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
     await tester.runAsync(() async {

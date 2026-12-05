@@ -38,8 +38,9 @@ class _MyDocumentsScreenState extends State<MyDocumentsScreen> {
     if (_openingId != null) return;
     setState(() => _openingId = doc.id);
     try {
-      final bytes =
-          await context.read<DocumentsRepository>().downloadDocument(doc.attachmentId);
+      final bytes = await context
+          .read<DocumentsRepository>()
+          .downloadDocument(doc.attachmentId);
       final directory = await getTemporaryDirectory();
       final name = doc.fileName.replaceAll(RegExp(r'[^a-zA-Z0-9._ -]'), '_');
       final folder =
@@ -62,6 +63,8 @@ class _MyDocumentsScreenState extends State<MyDocumentsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     return Scaffold(
       appBar: AppBar(title: const Text('My documents')),
       body: FutureBuilder<List<EmployeeDocumentSummary>>(
@@ -87,91 +90,97 @@ class _MyDocumentsScreenState extends State<MyDocumentsScreen> {
           return RefreshIndicator(
             onRefresh: _reload,
             child: ListView.separated(
-              padding: const EdgeInsets.all(20),
+              padding: KnectSpacing.page,
               itemCount: docs.length,
               separatorBuilder: (_, __) => const SizedBox(height: 12),
               itemBuilder: (context, index) {
                 final doc = docs[index];
                 final opening = _openingId == doc.id;
-                return InkWell(
-                  onTap: () => _open(doc),
-                  borderRadius: BorderRadius.circular(14),
-                  child: Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: KnectColors.surface,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: KnectColors.border),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      doc.title,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleSmall
-                                          ?.copyWith(fontWeight: FontWeight.w600),
+                return Card(
+                  margin: EdgeInsets.zero,
+                  child: InkWell(
+                    onTap: () => _open(doc),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: colors.primaryContainer,
+                              borderRadius:
+                                  BorderRadius.circular(KnectRadius.control),
+                            ),
+                            child: Icon(
+                              Icons.description_outlined,
+                              size: 20,
+                              color: colors.primary,
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        doc.title,
+                                        style: theme.textTheme.titleSmall
+                                            ?.copyWith(
+                                                fontWeight: FontWeight.w600),
+                                      ),
                                     ),
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 3,
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: colors.primaryContainer,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Text(
+                                        'v${doc.version}',
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(color: colors.primary),
+                                      ),
                                     ),
-                                    decoration: BoxDecoration(
-                                      color: KnectColors.lilacSurface,
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Text(
-                                      'v${doc.version}',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .labelSmall
-                                          ?.copyWith(color: KnectColors.primary),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                '${doc.category} · ${doc.fileName}',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall
-                                    ?.copyWith(color: KnectColors.textSecondary),
-                              ),
-                              if (doc.expiresAt != null) ...[
+                                  ],
+                                ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'Expires: ${doc.expiresAt}',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .labelSmall
-                                      ?.copyWith(color: KnectColors.warning),
+                                  '${doc.category} · ${doc.fileName}',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                      color: colors.onSurfaceVariant),
                                 ),
+                                if (doc.expiresAt != null) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Expires: ${doc.expiresAt}',
+                                    style: theme.textTheme.labelSmall
+                                        ?.copyWith(color: colors.error),
+                                  ),
+                                ],
                               ],
-                            ],
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        opening
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : const Icon(
-                                Icons.download_outlined,
-                                color: KnectColors.primary,
-                              ),
-                      ],
+                          const SizedBox(width: 12),
+                          opening
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child:
+                                      CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : Icon(
+                                  Icons.download_outlined,
+                                  color: colors.primary,
+                                ),
+                        ],
+                      ),
                     ),
                   ),
                 );

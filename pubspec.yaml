@@ -1,7 +1,7 @@
 name: knect_mobile
 description: Knect employee mobile app.
 publish_to: none
-version: 0.1.0+10
+version: 0.1.0+17
 
 environment:
   sdk: '>=3.5.0 <4.0.0'
@@ -36,6 +36,9 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   fonts:
+    - family: Newsreader
+      fonts:
+        - asset: assets/fonts/Newsreader.ttf
     - family: Roboto
       fonts:
         - asset: assets/fonts/Roboto-Regular.ttf

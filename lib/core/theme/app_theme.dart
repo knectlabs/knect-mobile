@@ -18,15 +18,15 @@ abstract final class AppTheme {
           brightness: Brightness.light,
           surface: _lightSurface,
         ).copyWith(
-          // #583CCD keeps white button text above 4.5:1; #7D5CF5 does not.
-          primary: BrandColors.secondaryViolet,
+          // Approved primary preserves readable white action labels.
+          primary: const Color(0xFF5B50EB),
           onPrimary: Colors.white,
           primaryContainer: BrandColors.offWhite,
           onPrimaryContainer: BrandColors.deepViolet,
           secondaryContainer: BrandColors.offWhite,
           onSecondaryContainer: BrandColors.deepViolet,
-          onSurface: const Color(0xFF20242A),
-          onSurfaceVariant: const Color(0xFF616A76),
+          onSurface: const Color(0xFF0A2540),
+          onSurfaceVariant: const Color(0xFF596471),
           surfaceContainerLowest: Colors.white,
           surfaceContainerLow: const Color(0xFFFAFBFC),
           surfaceContainer: const Color(0xFFF1F3F5),

@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/routing/app_router.dart';
 
-import '../../../core/brand/brand.dart';
+import '../../../shared/widgets/brand_light.dart';
 import '../application/auth_cubit.dart';
 import '../application/login_cubit.dart';
 import '../data/auth_repository.dart';
@@ -73,18 +73,10 @@ class _LoginViewState extends State<_LoginView> {
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Row(children: [
-                          ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
-                              child: Image.asset(Brand.iconAsset,
-                                  width: 44,
-                                  height: 44,
-                                  excludeFromSemantics: true)),
-                          const SizedBox(width: 12),
-                          Text(Brand.name,
-                              style: theme.textTheme.headlineSmall
-                                  ?.copyWith(fontWeight: FontWeight.w700)),
-                        ]),
+                        const Align(
+                          alignment: Alignment.centerLeft,
+                          child: KnectWordmark(size: 32),
+                        ),
                         SizedBox(
                             height:
                                 (constraints.maxHeight * .1).clamp(32.0, 72.0)),
@@ -119,7 +111,10 @@ class _LoginForm extends StatelessWidget {
               Text(
                 'Sign in to your account',
                 style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
+                  fontFamily: 'Newsreader',
+                  fontSize: 28,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: -0.4,
                 ),
               ),
               const SizedBox(height: 32),

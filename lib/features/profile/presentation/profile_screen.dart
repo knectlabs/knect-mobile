@@ -14,6 +14,7 @@ import '../../auth/application/auth_cubit.dart';
 import '../../auth/domain/auth_models.dart';
 import '../../employee/data/employee_repository.dart';
 import '../../shell/signed_in_scope.dart';
+import '../../../shared/widgets/brand_light.dart';
 import '../../../shared/widgets/profile_photo_avatar.dart';
 import '../../../shared/widgets/large_title.dart';
 import '../../../shared/widgets/navigation.dart';
@@ -246,28 +247,48 @@ class _AccountHeader extends StatelessWidget {
         .join(' · ');
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: Card(
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        clipBehavior: Clip.antiAlias,
+        child: BrandLight(
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Row(
               children: [
-                Text(
-                  name,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontFamily: 'Newsreader',
+                          fontSize: 22,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        role.isEmpty ? (user?.role.label ?? '') : role,
+                        style: muted,
+                      ),
+                      if (user != null)
+                        Text(user!.organization.name, style: muted),
+                    ],
                   ),
                 ),
-                Text(role.isEmpty ? (user?.role.label ?? '') : role,
-                    style: muted),
-                if (user != null) Text(user!.organization.name, style: muted),
+                const SizedBox(width: 12),
+                ProfilePhotoAvatar(
+                  name: name,
+                  photoUrl: profile?.profilePhotoUrl,
+                  radius: 30,
+                ),
               ],
             ),
           ),
-          const SizedBox(width: 12),
-          ProfilePhotoAvatar(
-              name: name, photoUrl: profile?.profilePhotoUrl, radius: 30),
-        ],
+        ),
       ),
     );
   }

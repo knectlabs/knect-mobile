@@ -81,8 +81,15 @@ class _PasswordFormState extends State<_PasswordForm> {
             body: ListView(padding: KnectSpacing.page, children: [
               if (state.complete && widget.resetRequest) ...[
                 const SizedBox(height: 24),
-                Text('Check your email',
-                    style: Theme.of(context).textTheme.titleLarge),
+                Text(
+                  'Check your email',
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        fontFamily: 'Newsreader',
+                        fontSize: 26,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: -0.3,
+                      ),
+                ),
                 const SizedBox(height: 8),
                 const Text(
                     'If your account can be reset, you will receive a link. If no email arrives, contact HR.'),

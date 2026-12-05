@@ -142,3 +142,13 @@ Mobile should support:
 - production
 
 API base URL must never be hardcoded in UI code.
+
+
+## Home visual integration (2026-12-05)
+Home: brand/notifications/account -> greeting/date -> today's attendance ->
+Services (existing shortcut routes plus All Apps) -> Recent requests (latest two
+by submittedAt) -> Announcements -> direct reports when applicable.
+Recent request rows open existing RequestTargetScreen, retaining server ownership
+checks and normal request detail errors/retry. View all opens the Requests tab.
+Clock action selection still uses TodayStatus.next; pending server approvals are
+shown explicitly. No submission or approval is performed by opening Home.

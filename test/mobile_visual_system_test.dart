@@ -19,6 +19,8 @@ import 'package:knect_mobile/features/auth/application/auth_cubit.dart';
 import 'package:knect_mobile/features/auth/domain/auth_models.dart';
 import 'package:knect_mobile/main.dart';
 import 'package:knect_mobile/shared/widgets/skeleton_box.dart';
+import 'package:knect_mobile/shared/widgets/startup_splash.dart';
+import 'package:knect_mobile/core/theme/app_theme.dart';
 
 import 'support/fake_auth_repository.dart';
 import 'support/fake_token_storage.dart';
@@ -29,12 +31,14 @@ class _Fixtures implements HttpClientAdapter {
       this.emptyAnnouncements = false,
       this.failRequest = false,
       this.attendance,
-      this.delaySchedule = false});
+      this.delaySchedule = false,
+      this.recentRequests = false});
   final bool failSchedule;
   final bool emptyAnnouncements;
   final bool failRequest;
   final Map<String, Object?>? attendance;
   final bool delaySchedule;
+  final bool recentRequests;
   @override
   void close({bool force = false}) {}
 
@@ -93,6 +97,30 @@ class _Fixtures implements HttpClientAdapter {
           'faceReferenceReady': true
         },
       '/attendance/me/today' => attendance,
+      '/leave-requests/me' => recentRequests
+          ? [
+              {
+                'id': 'leave-home-1',
+                'status': 'PENDING',
+                'reason': 'Annual leave',
+                'submittedAt': '2026-12-04T01:00:00Z',
+                'startDate': '2026-12-08',
+                'endDate': '2026-12-09',
+                'requestedDays': 2,
+                'leaveType': {'name': 'Annual leave'}
+              }
+            ]
+          : <Object>[],
+      '/leave-requests/leave-home-1' => {
+          'id': 'leave-home-1',
+          'status': 'PENDING',
+          'reason': 'Annual leave',
+          'submittedAt': '2026-12-04T01:00:00Z',
+          'startDate': '2026-12-08',
+          'endDate': '2026-12-09',
+          'requestedDays': 2,
+          'leaveType': {'name': 'Annual leave'}
+        },
       '/notifications/me/unread-count' => {'unread': 0},
       '/announcements' => [
           {
@@ -121,7 +149,15 @@ Future<void> _pump(WidgetTester tester,
     UserRole role = UserRole.manager,
     Map<String, Object?>? attendance,
     bool delaySchedule = false,
-    bool settle = true}) async {
+    bool settle = true,
+    bool recentRequests = false}) async {
+  if (tester.view.physicalSize / tester.view.devicePixelRatio ==
+      const Size(800, 600)) {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  }
   final repository = FakeAuthRepository(stored: signedIn)
     ..user = CurrentUser(
         id: 'manager-1',
@@ -139,7 +175,8 @@ Future<void> _pump(WidgetTester tester,
         emptyAnnouncements: emptyAnnouncements,
         failRequest: failRequest,
         attendance: attendance,
-        delaySchedule: delaySchedule);
+        delaySchedule: delaySchedule,
+        recentRequests: recentRequests);
   await tester.pumpWidget(RepaintBoundary(
       key: const Key('visual.capture'),
       child: KnectApp(
@@ -171,6 +208,9 @@ void main() {
   for (final fail in [false, true]) {
     testWidgets('overtime submit handles API failure=$fail', (tester) async {
       await _pump(tester, failRequest: fail);
+      await tester.scrollUntilVisible(
+          find.byKey(const Key('home.app.Overtime')), 160,
+          scrollable: find.byType(Scrollable).first);
       await tester.tap(find.byKey(const Key('home.app.Overtime')));
       await tester.pumpAndSettle();
       for (final label in ['Start', 'End']) {
@@ -192,6 +232,9 @@ void main() {
       } else {
         expect(find.text('Overtime request submitted for approval.'),
             findsOneWidget);
+        await tester.scrollUntilVisible(
+            find.byKey(const Key('home.name')), -160,
+            scrollable: find.byType(Scrollable).first);
         expect(find.byKey(const Key('home.name')), findsOneWidget);
       }
       expect(tester.takeException(), isNull);
@@ -202,6 +245,9 @@ void main() {
       'request reason keeps text and dismisses keyboard with Done or a touch outside',
       (tester) async {
     await _pump(tester);
+    await tester.scrollUntilVisible(
+        find.byKey(const Key('home.app.Overtime')), 160,
+        scrollable: find.byType(Scrollable).first);
     await tester.tap(find.byKey(const Key('home.app.Overtime')));
     await tester.pumpAndSettle();
     final reason = find.byKey(const Key('request.reason'));
@@ -224,6 +270,9 @@ void main() {
   testWidgets('request validation and date sheet preserve the form',
       (tester) async {
     await _pump(tester);
+    await tester.scrollUntilVisible(
+        find.byKey(const Key('home.app.Overtime')), 160,
+        scrollable: find.byType(Scrollable).first);
     await tester.tap(find.byKey(const Key('home.app.Overtime')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('request.submit')));
@@ -347,8 +396,75 @@ void main() {
                 });
       ButtonStyleButton button(String key) =>
           tester.widget<ButtonStyleButton>(find.byKey(Key(key)));
-      expect(button('home.clockIn').enabled, canIn);
-      expect(button('home.clockOut').enabled, canOut);
+      if (canIn) {
+        expect(button('home.clockIn').enabled, isTrue);
+        expect(find.byKey(const Key('home.clockOut')), findsNothing);
+      } else {
+        expect(find.byKey(const Key('home.clockIn')), findsNothing);
+        expect(button('home.clockOut').enabled, canOut);
+      }
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+  testWidgets('Home recent request opens its actual details', (tester) async {
+    await _pump(tester, recentRequests: true);
+    await tester.scrollUntilVisible(
+        find.byKey(const Key('home.request.leave-home-1')), 180,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Annual leave'), findsOneWidget);
+    expect(find.text('Pending'), findsOneWidget);
+    await _capture(tester, 'refined-recent-requests');
+    await tester.tap(find.byKey(const Key('home.request.leave-home-1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Request details'), findsOneWidget);
+    expect(find.text('Annual leave'), findsWidgets);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+  for (final brightness in Brightness.values) {
+    testWidgets('Splash artwork is readable in ${brightness.name}',
+        (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(RepaintBoundary(
+          key: const Key('visual.capture'),
+          child: MaterialApp(
+              theme: brightness == Brightness.dark
+                  ? AppTheme.dark
+                  : AppTheme.light,
+              home: Scaffold(
+                  body: MediaQuery(
+                      data: const MediaQueryData(disableAnimations: true),
+                      child: SplashArtwork(
+                          milliseconds: 2000,
+                          dark: brightness == Brightness.dark))))));
+      await tester.pump();
+      expect(find.text('Your workspace, connected.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await _capture(tester, 'approved-splash-${brightness.name}');
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+    testWidgets('Home reflows at 320dp and 200% text in ${brightness.name}',
+        (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 844);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      tester.platformDispatcher.platformBrightnessTestValue = brightness;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      await _pump(tester);
+      expect(tester.takeException(), isNull);
+      await _capture(tester, 'approved-home-${brightness.name}-320-2x');
+      await tester.scrollUntilVisible(find.text('Recent requests'), 200,
+          scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      expect(find.text('Recent requests'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     });
@@ -356,6 +472,7 @@ void main() {
   setUpAll(() async {
     for (final pair in [
       ('Roboto', 'KNECT_UI_FONT'),
+      ('Newsreader', 'KNECT_UI_EDITORIAL_FONT'),
       ('MaterialIcons', 'KNECT_UI_ICON_FONT')
     ]) {
       final path = Platform.environment[pair.$2];

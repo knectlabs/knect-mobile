@@ -1,10 +1,10 @@
 import '../../../core/theme/knect_tokens.dart';
 import 'package:flutter/material.dart';
-import '../../../core/brand/brand.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/async/async_value.dart';
 import '../../../core/network/api_client.dart';
+import '../../../shared/widgets/brand_light.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../data/payslip_repository.dart';
 import 'payslip_format.dart';
@@ -58,38 +58,58 @@ class PayslipContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     return ListView(
       padding: KnectSpacing.page,
       children: [
-        Container(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
-          decoration: BoxDecoration(
-            color: BrandColors.secondaryViolet,
-            borderRadius: BorderRadius.circular(KnectRadius.card),
+        Card(
+          margin: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(periodName,
-                  style: theme.textTheme.titleSmall
-                      ?.copyWith(color: Colors.white.withValues(alpha: .85))),
-              const SizedBox(height: 16),
-              Text('Take home pay',
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: Colors.white.withValues(alpha: .75))),
-              const SizedBox(height: 4),
-              Text(formatIdr(payslip.netSalary),
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                      color: Colors.white, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 12),
-              Text(
-                  [
-                    payslip.employeeName,
-                    if (payslip.employeeCode != null) payslip.employeeCode!
-                  ].join(' · '),
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: Colors.white.withValues(alpha: .75))),
-            ],
+          clipBehavior: Clip.antiAlias,
+          child: BrandLight(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    periodName,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Take home pay',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    formatIdr(payslip.netSalary),
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      color: colors.onSurface,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    [
+                      payslip.employeeName,
+                      if (payslip.employeeCode != null) payslip.employeeCode!
+                    ].join(' · '),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
         const SizedBox(height: 16),

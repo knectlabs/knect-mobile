@@ -81,6 +81,40 @@ class _NotificationsCubit extends LoadCubit<List<AppNotification>> {
     } catch (_) {}
     await Future.wait([load(), _unread.refresh()]);
   }
+
+  /// Calls the delete endpoint without mutating local state yet so
+  /// [Dismissible.confirmDismiss] can finish its animation cleanly before
+  /// [removeLocal] removes the widget from the tree.
+  Future<bool> dismissRemote(AppNotification notification) async {
+    try {
+      await _repository.dismiss(notification.id);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void removeLocal(AppNotification notification) {
+    final current = state.valueOrPrevious;
+    if (current != null && !isClosed) {
+      emit(
+        AsyncData(
+          current.where((item) => item.id != notification.id).toList(),
+        ),
+      );
+    }
+    unawaited(_unread.refresh());
+  }
+
+  Future<bool> restore(String id) async {
+    try {
+      await _repository.restore(id);
+      await Future.wait([load(), _unread.refresh()]);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 }
 
 /// Notification list (Inbox tab): approval outcomes and requests awaiting a
@@ -160,16 +194,79 @@ class NotificationsList extends StatelessWidget {
                           );
                         }
                         final item = notifications[index - 1];
-                        return _NotificationTile(
-                          notification: item,
-                          onOpen: (notification) =>
-                              _openNotification(context, cubit, notification),
+                        final colors = Theme.of(context).colorScheme;
+                        return Dismissible(
+                          key: ValueKey('notification-${item.id}'),
+                          direction: DismissDirection.endToStart,
+                          background: Container(
+                            color: colors.error,
+                            alignment: Alignment.centerRight,
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            child: Icon(
+                              Icons.delete_outline,
+                              color: colors.onError,
+                            ),
+                          ),
+                          confirmDismiss: (_) async {
+                            final ok = await cubit.dismissRemote(item);
+                            if (!ok && context.mounted) {
+                              _showDeleteError(context);
+                            }
+                            return ok;
+                          },
+                          onDismissed: (_) {
+                            cubit.removeLocal(item);
+                            _showDeletedUndo(context, cubit, item);
+                          },
+                          child: _NotificationTile(
+                            notification: item,
+                            onOpen: (notification) => _openNotification(
+                              context,
+                              cubit,
+                              notification,
+                            ),
+                          ),
                         );
                       },
                     ),
             ),
           );
         },
+      ),
+    );
+  }
+
+  void _showDeleteError(BuildContext context) {
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text('Could not delete notification. Try again.'),
+      ),
+    );
+  }
+
+  void _showDeletedUndo(
+    BuildContext context,
+    _NotificationsCubit cubit,
+    AppNotification notification,
+  ) {
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: const Text('Notification deleted'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () async {
+            final restored = await cubit.restore(notification.id);
+            if (!restored && context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Could not restore notification.'),
+                ),
+              );
+            }
+          },
+        ),
       ),
     );
   }
@@ -198,7 +295,10 @@ class NotificationsList extends StatelessWidget {
 }
 
 class _NotificationTile extends StatelessWidget {
-  const _NotificationTile({required this.notification, required this.onOpen});
+  const _NotificationTile({
+    required this.notification,
+    required this.onOpen,
+  });
 
   final AppNotification notification;
   final ValueChanged<AppNotification> onOpen;
