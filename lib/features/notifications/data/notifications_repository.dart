@@ -12,14 +12,20 @@ class AppNotification {
         title = json.str('title'),
         message = json.strOrNull('message') ?? '',
         target = NotificationTarget.fromJson(json.objOrNull('data')),
+        announcementId =
+            _nonEmptyStr(json.objOrNull('data')?.strOrNull('announcementId')),
         readAt = json.timeOrNull('readAt'),
         createdAt = json.time('createdAt');
+
+  static String? _nonEmptyStr(String? value) =>
+      (value == null || value.trim().isEmpty) ? null : value;
 
   final String id;
   final String type;
   final String title;
   final String message;
   final NotificationTarget? target;
+  final String? announcementId;
   final DateTime? readAt;
   final DateTime createdAt;
 

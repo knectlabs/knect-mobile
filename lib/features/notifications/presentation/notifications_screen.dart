@@ -1,16 +1,17 @@
 import 'dart:async';
 
-import '../../requests/data/requests_repository.dart';
-import '../../requests/presentation/requests_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/async/async_value.dart';
 import '../../../core/time/format.dart';
 import '../../../shared/widgets/navigation.dart';
-import '../../approvals/presentation/approvals_screen.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../announcements/presentation/announcement_detail_screen.dart';
+import '../../approvals/presentation/approvals_screen.dart';
 import '../../auth/application/auth_cubit.dart';
+import '../../requests/data/requests_repository.dart';
+import '../../requests/presentation/requests_screen.dart';
 import '../data/notifications_repository.dart';
 
 class _NotificationsCubit extends LoadCubit<List<AppNotification>> {
@@ -277,7 +278,17 @@ class NotificationsList extends StatelessWidget {
     AppNotification notification,
   ) async {
     await cubit.markRead(notification);
-    if (!context.mounted || notification.target == null) return;
+    if (!context.mounted) return;
+
+    if (notification.announcementId != null) {
+      await pushPage(
+        context,
+        AnnouncementDetailScreen(id: notification.announcementId!),
+      );
+      return;
+    }
+
+    if (notification.target == null) return;
 
     if (notification.type == 'APPROVAL_REQUESTED') {
       await pushPage(context, const ApprovalsScreen());
@@ -312,13 +323,15 @@ class _NotificationTile extends StatelessWidget {
     );
     final unread = notification.unread;
     final type = notification.type;
-    final (icon, color) = type.contains('APPROVED')
-        ? (Icons.check_circle, const Color(0xFF16A34A))
-        : type.contains('REJECTED')
-            ? (Icons.cancel, colors.error)
-            : type.contains('APPROVAL')
-                ? (Icons.pending_actions, const Color(0xFFF59E0B))
-                : (Icons.notifications, colors.primary);
+    final (icon, color) = type == 'ANNOUNCEMENT_PUBLISHED'
+        ? (Icons.campaign_outlined, colors.primary)
+        : type.contains('APPROVED')
+            ? (Icons.check_circle, const Color(0xFF16A34A))
+            : type.contains('REJECTED')
+                ? (Icons.cancel, colors.error)
+                : type.contains('APPROVAL')
+                    ? (Icons.pending_actions, const Color(0xFFF59E0B))
+                    : (Icons.notifications, colors.primary);
     return InkWell(
       onTap: () => onOpen(notification),
       child: Padding(

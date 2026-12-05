@@ -1,7 +1,7 @@
 name: knect_mobile
 description: Knect employee mobile app.
 publish_to: none
-version: 0.1.0+17
+version: 0.1.0+18
 
 environment:
   sdk: '>=3.5.0 <4.0.0'
@@ -27,6 +27,7 @@ dependencies:
   path_provider: ^2.1.6
   file_selector: ^1.1.0
   google_maps_flutter: ^2.19.0
+  flutter_widget_from_html_core: ^0.17.4
 
 dev_dependencies:
   flutter_test:

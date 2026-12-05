@@ -16,6 +16,7 @@ import 'core/storage/token_storage.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/application/auth_cubit.dart';
 import 'features/announcements/data/announcements_repository.dart';
+import 'features/announcements/presentation/announcement_detail_screen.dart';
 import 'features/approvals/data/approvals_repository.dart';
 import 'features/attendance/data/attendance_repository.dart';
 import 'features/auth/data/auth_repository.dart';
@@ -193,8 +194,8 @@ class _KnectAppState extends State<KnectApp> {
     }
     final title = notification.title ?? 'New update';
     final body = notification.body ?? '';
-    final dedupeKey =
-        message.messageId ?? '${title}_${body}_${message.data['targetId'] ?? ''}';
+    final dedupeKey = message.messageId ??
+        '${title}_${body}_${message.data['targetId'] ?? message.data['announcementId'] ?? ''}';
     _bannerController.show(
       overlay,
       ForegroundBannerItem(
@@ -207,6 +208,15 @@ class _KnectAppState extends State<KnectApp> {
   }
 
   void _openNotification(RemoteMessage message) {
+    final announcementId = message.data['announcementId'];
+    if (announcementId is String && announcementId.isNotEmpty) {
+      _appRouter.navigatorKey.currentState?.push(
+        MaterialPageRoute<void>(
+          builder: (_) => AnnouncementDetailScreen(id: announcementId),
+        ),
+      );
+      return;
+    }
     final targetType = message.data['targetType'];
     final targetId = message.data['targetId'];
     if (targetType is! String || targetId is! String || targetId.isEmpty) {

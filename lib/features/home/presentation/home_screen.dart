@@ -623,6 +623,16 @@ class _PreviewRow extends StatelessWidget {
                     style: theme.textTheme.titleSmall
                         ?.copyWith(fontWeight: FontWeight.w600),
                   ),
+                  if (announcement.bodyText.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      announcement.bodyText,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: colors.onSurfaceVariant),
+                    ),
+                  ],
                   const SizedBox(height: 2),
                   Text(
                     subtitle,

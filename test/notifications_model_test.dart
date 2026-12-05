@@ -36,5 +36,22 @@ void main() {
 
     expect(notification.unread, isFalse);
     expect(notification.target, isNull);
+    expect(notification.announcementId, isNull);
+  });
+
+  test('parses announcementId for ANNOUNCEMENT_PUBLISHED notifications', () {
+    final notification = AppNotification.fromJson({
+      'id': 'notice-3',
+      'type': 'ANNOUNCEMENT_PUBLISHED',
+      'title': 'New announcement: Office holiday',
+      'message': 'Our office will be closed next Monday.',
+      'data': {'announcementId': 'ann-123'},
+      'readAt': null,
+      'createdAt': '2026-10-04T02:00:00.000Z',
+    });
+
+    expect(notification.type, 'ANNOUNCEMENT_PUBLISHED');
+    expect(notification.announcementId, 'ann-123');
+    expect(notification.target, isNull);
   });
 }

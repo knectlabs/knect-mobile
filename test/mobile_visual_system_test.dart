@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:knect_mobile/features/attendance/data/attendance_repository.dart';
 import 'package:knect_mobile/features/attendance/presentation/clock_screen.dart';
@@ -549,7 +550,11 @@ void main() {
       await tester.tap(find.text('Welcome to your workday'));
       await tester.pumpAndSettle();
       expect(find.byType(AnnouncementDetailScreen), findsOneWidget);
-      expect(find.byType(SelectableText), findsOneWidget);
+      expect(find.byType(HtmlWidget), findsOneWidget);
+      expect(
+          find.textContaining('Company updates are now in one place.',
+              findRichText: true),
+          findsOneWidget);
       await _capture(tester, 'announcement-$width');
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());

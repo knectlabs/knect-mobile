@@ -31,9 +31,15 @@ part 'clock_selfie_screen.dart';
 part 'clock_liveness_screen.dart';
 part 'clock_result_screen.dart';
 
-/// Opens the clock flow and refreshes today's status when it completes.
+/// Opens the clock flow after refreshing today's schedule so any updated
+/// office coordinates/geofence take effect immediately, and refreshes today's
+/// status when it completes.
 Future<void> openClock(BuildContext context, ClockAction action) async {
   final today = context.read<TodayCubit>();
+  if (!today.isClosed) {
+    await today.load();
+  }
+  if (!context.mounted) return;
   final schedule = today.state.valueOrPrevious?.schedule;
   if (schedule == null) return;
   await Navigator.of(context, rootNavigator: true).push<bool>(
