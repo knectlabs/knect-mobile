@@ -182,50 +182,132 @@ class _ScheduleCard extends StatelessWidget {
       final schedule = today.schedule;
       final tz = schedule.timezone;
       final next = today.next(DateTime.now());
+      final record = today.record;
+      final colors = theme.colorScheme;
       final muted = theme.textTheme.bodyMedium?.copyWith(
-        color: theme.colorScheme.onSurfaceVariant,
+        color: colors.onSurfaceVariant,
       );
+      final clockInTime =
+          record?.clockInAt ?? schedule.pendingClockIn?.occurredAt;
+      final clockOutTime =
+          record?.clockOutAt ?? schedule.pendingClockOut?.occurredAt;
       body = Column(
         children: [
           Text('Schedule: ${Clock.date(schedule.date)}', style: muted),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           if (schedule.scheduled) ...[
             Text(
               schedule.shiftName ?? 'Shift',
               style: theme.textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.w600),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             Text(
-              '${Clock.hm(schedule.startsAt!, tz)} - ${Clock.hm(schedule.endsAt!, tz)}',
+              '${Clock.hm(schedule.startsAt!, tz)} \u2013 ${Clock.hm(schedule.endsAt!, tz)}',
               style: theme.textTheme.headlineSmall?.copyWith(
                 fontWeight: FontWeight.w700,
                 fontFeatures: const [ui.FontFeature.tabularFigures()],
               ),
             ),
             if (schedule.office != null) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               Text(
                 '${schedule.office!.name} · radius ${formatDistance(schedule.office!.radiusMeters)}',
                 style: muted,
                 textAlign: TextAlign.center,
               ),
             ],
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
+            Container(
+              decoration: BoxDecoration(
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: colors.outlineVariant),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 10),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Clock in',
+                                style: theme.textTheme.bodySmall
+                                    ?.copyWith(color: colors.onSurfaceVariant)),
+                            const SizedBox(height: 2),
+                            Text(
+                              clockInTime == null
+                                  ? '--:--'
+                                  : Clock.hm(clockInTime, tz),
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                                color: clockInTime == null
+                                    ? colors.onSurfaceVariant
+                                    : colors.onSurface,
+                                fontFeatures: const [
+                                  ui.FontFeature.tabularFigures()
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    VerticalDivider(
+                        width: 1, thickness: 1, color: colors.outlineVariant),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 10),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Clock out',
+                                style: theme.textTheme.bodySmall
+                                    ?.copyWith(color: colors.onSurfaceVariant)),
+                            const SizedBox(height: 2),
+                            Text(
+                              clockOutTime == null
+                                  ? '--:--'
+                                  : Clock.hm(clockOutTime, tz),
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                                color: clockOutTime == null
+                                    ? colors.onSurfaceVariant
+                                    : colors.onSurface,
+                                fontFeatures: const [
+                                  ui.FontFeature.tabularFigures()
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
             if (schedule.faceVerificationRequired || schedule.livenessRequired)
               Container(
                 width: double.infinity,
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.primaryContainer
-                      .withValues(alpha: 0.45),
+                  color: colors.primaryContainer.withValues(alpha: 0.45),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.info,
-                        size: 18, color: theme.colorScheme.primary),
+                    Icon(Icons.info, size: 18, color: colors.primary),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -236,7 +318,7 @@ class _ScheduleCard extends StatelessWidget {
                   ],
                 ),
               ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
             ClockActionButtons(
               keyPrefix: 'attendance',
               canClockIn: next.action == ClockAction.clockIn,
@@ -261,7 +343,14 @@ class _ScheduleCard extends StatelessWidget {
       );
     }
     return Card(
-      child: Padding(padding: const EdgeInsets.all(24), child: body),
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      color: theme.colorScheme.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Padding(padding: const EdgeInsets.all(20), child: body),
     );
   }
 }

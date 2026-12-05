@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/theme/knect_tokens.dart';
 import '../../../shared/widgets/brand_light.dart';
 import '../../requests/data/requests_repository.dart';
 import '../../requests/presentation/requests_screen.dart';
@@ -203,18 +204,18 @@ class _ShiftCard extends StatelessWidget {
     final today = state.valueOrPrevious;
 
     Widget body;
-    final summary = today == null
-        ? null
+    final (summary, summaryTone) = today == null
+        ? (null, StatusTone.neutral)
         : today.schedule.pendingClockIn != null ||
                 today.schedule.pendingClockOut != null
-            ? 'Pending approval'
+            ? ('Pending approval', StatusTone.warning)
             : today.hasClockOut
-                ? 'Completed'
+                ? ('Completed', StatusTone.success)
                 : today.hasClockIn
-                    ? 'Clocked in'
+                    ? ('Clocked in', StatusTone.success)
                     : today.schedule.scheduled
-                        ? 'Not clocked in'
-                        : 'Day off';
+                        ? ('Not clocked in', StatusTone.neutral)
+                        : ('Day off', StatusTone.neutral);
     if (today == null) {
       body = state is AsyncError<TodayStatus>
           ? Padding(
@@ -234,19 +235,22 @@ class _ShiftCard extends StatelessWidget {
             )
           : const Padding(
               padding: EdgeInsets.all(16),
-              child: Column(children: [
-                SkeletonBox(height: 32, width: 192),
-                SizedBox(height: 8),
-                SkeletonBox(height: 16, width: 160),
-                SizedBox(height: 20),
-                Row(children: [
-                  Expanded(child: SkeletonBox(height: 44)),
-                  SizedBox(width: 16),
-                  Expanded(child: SkeletonBox(height: 44))
-                ]),
-                SizedBox(height: 16),
-                SkeletonBox(height: 48),
-              ]));
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Align(
+                      alignment: Alignment.centerLeft,
+                      child: SkeletonBox(height: 30, width: 176)),
+                  SizedBox(height: 8),
+                  Align(
+                      alignment: Alignment.centerLeft,
+                      child: SkeletonBox(height: 14, width: 200)),
+                  SizedBox(height: 16),
+                  SkeletonBox(height: 68),
+                  SizedBox(height: 14),
+                  SkeletonBox(height: 50),
+                ],
+              ));
     } else {
       final schedule = today.schedule;
       final tz = schedule.timezone;
@@ -264,64 +268,124 @@ class _ShiftCard extends StatelessWidget {
               : record?.clockInAt != null
                   ? 'You have clocked in at ${Clock.hm(record!.clockInAt!, tz)} ($utc)'
                   : schedule.pendingClockIn != null
-                      ? 'Clocked in at ${Clock.hm(schedule.pendingClockIn!.occurredAt, tz)} ($utc) · Pending approval'
+                      ? 'Clocked in at ${Clock.hm(schedule.pendingClockIn!.occurredAt, tz)} ($utc) · Waiting manager approval'
                       : next.action == null
                           ? next.label
                           : 'You have not clocked in yet';
+
+      final officeName = schedule.office?.name ?? schedule.officeName;
+      final clockInPending =
+          record?.clockInAt == null && schedule.pendingClockIn != null;
+      final clockOutPending =
+          record?.clockOutAt == null && schedule.pendingClockOut != null;
+      final clockInTime =
+          record?.clockInAt ?? schedule.pendingClockIn?.occurredAt;
+      final clockOutTime =
+          record?.clockOutAt ?? schedule.pendingClockOut?.occurredAt;
+
+      final (clockInSub, clockInTone) = clockInPending
+          ? ('Pending', StatusTone.warning)
+          : record?.clockInAt != null
+              ? record!.lateMinutes > 0
+                  ? ('Late ${Clock.duration(record.lateMinutes)}',
+                      StatusTone.warning)
+                  : ('On time', StatusTone.success)
+              : (null, StatusTone.neutral);
+
+      final (clockOutSub, clockOutTone) = clockOutPending
+          ? ('Pending', StatusTone.warning)
+          : record?.clockOutAt != null && record?.workMinutes != null
+              ? (Clock.duration(record!.workMinutes!), StatusTone.neutral)
+              : (null, StatusTone.neutral);
 
       body = Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
         child:
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (!schedule.scheduled) ...[
-            Text('No shift today', style: theme.textTheme.titleLarge),
-            const SizedBox(height: 8),
-            const Text('Enjoy your day off.'),
+            Text('No shift today',
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.4,
+                )),
+            const SizedBox(height: 6),
+            Text(
+              'Enjoy your day off. Tap Attendance today to view history.',
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: colors.onSurfaceVariant),
+            ),
           ] else ...[
             Text(
                 '${Clock.hm(schedule.startsAt!, tz)} \u2013 ${Clock.hm(schedule.endsAt!, tz)}${overnight ? ' (+1d)' : ''}',
                 style: theme.textTheme.headlineMedium?.copyWith(
-                    fontSize: 28,
+                    fontSize: 26,
                     height: 1.2,
-                    letterSpacing: -.6,
+                    letterSpacing: -0.6,
                     fontWeight: FontWeight.w700,
                     fontFeatures: const [ui.FontFeature.tabularFigures()])),
-            const SizedBox(height: 8),
-            Text(schedule.shiftName ?? 'Shift',
-                style: theme.textTheme.bodyMedium),
-            if ((schedule.office?.name ?? schedule.officeName) != null)
-              Text(schedule.office?.name ?? schedule.officeName!,
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: colors.onSurfaceVariant)),
-            const SizedBox(height: 12),
-            Divider(color: colors.outlineVariant),
-            const SizedBox(height: 8),
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(
-                  child: _AttendanceTime(
-                      label: 'Clock in',
-                      time: record?.clockInAt ??
-                          schedule.pendingClockIn?.occurredAt,
-                      pending: record?.clockInAt == null &&
-                          schedule.pendingClockIn != null,
-                      timezone: tz)),
-              const SizedBox(width: 16),
-              Expanded(
-                  child: _AttendanceTime(
-                      label: 'Clock out',
-                      time: record?.clockOutAt ??
-                          schedule.pendingClockOut?.occurredAt,
-                      pending: record?.clockOutAt == null &&
-                          schedule.pendingClockOut != null,
-                      timezone: tz)),
-            ]),
-            const SizedBox(height: 16),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                _MetaTag(
+                    icon: Icons.schedule_outlined,
+                    label: schedule.shiftName ?? 'Shift'),
+                if (officeName != null) ...[
+                  Text('·',
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: colors.onSurfaceVariant)),
+                  _MetaTag(icon: Icons.location_on_outlined, label: officeName),
+                ],
+              ],
+            ),
+            const SizedBox(height: 14),
+            Container(
+              decoration: BoxDecoration(
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(KnectRadius.control),
+                border: Border.all(color: colors.outlineVariant),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: _AttendanceTime(
+                        label: 'Clock in',
+                        time: clockInTime,
+                        sublabel: clockInSub,
+                        subtone: clockInTone,
+                        timezone: tz,
+                      ),
+                    ),
+                    VerticalDivider(
+                        width: 1, thickness: 1, color: colors.outlineVariant),
+                    Expanded(
+                      child: _AttendanceTime(
+                        label: 'Clock out',
+                        time: clockOutTime,
+                        sublabel: clockOutSub,
+                        subtone: clockOutTone,
+                        timezone: tz,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
             _ClockButtons(next: next.action),
             if (next.action == null) ...[
-              const SizedBox(height: 8),
-              Text(status,
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: colors.onSurfaceVariant)),
+              const SizedBox(height: 10),
+              Text(
+                status,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: colors.onSurfaceVariant),
+              ),
             ],
           ],
         ]),
@@ -330,10 +394,14 @@ class _ShiftCard extends StatelessWidget {
 
     return Card(
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      elevation: 0,
+      color: colors.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(KnectRadius.card),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
       clipBehavior: Clip.antiAlias,
-      child: BrandLight(
-          child: Column(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
@@ -342,22 +410,21 @@ class _ShiftCard extends StatelessWidget {
               final heading = TextButton(
                 key: const Key('home.liveAttendance'),
                 style: TextButton.styleFrom(
-                    foregroundColor: colors.onSurface,
+                    foregroundColor: colors.onSurfaceVariant,
+                    textStyle: theme.textTheme.labelMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
                     padding: const EdgeInsets.symmetric(horizontal: 8),
-                    minimumSize: const Size(0, 48)),
+                    minimumSize: const Size(0, 44)),
                 onPressed: () => pushPage(context, const AttendanceScreen()),
                 child: const Row(mainAxisSize: MainAxisSize.min, children: [
                   Flexible(child: Text('Attendance today')),
-                  SizedBox(width: 4),
+                  SizedBox(width: 2),
                   Icon(Icons.chevron_right, size: 16),
                 ]),
               );
               final badge = summary == null
                   ? const SizedBox.shrink()
-                  : StatusChip(summary,
-                      tone: summary == 'Pending approval'
-                          ? StatusTone.warning
-                          : StatusTone.neutral);
+                  : _AttendanceStatusPill(summary, tone: summaryTone);
               if (constraints.maxWidth < 300 ||
                   MediaQuery.textScalerOf(context).scale(14) > 18) {
                 return Column(
@@ -380,7 +447,95 @@ class _ShiftCard extends StatelessWidget {
           ),
           body,
         ],
-      )),
+      ),
+    );
+  }
+}
+
+class _MetaTag extends StatelessWidget {
+  const _MetaTag({required this.icon, required this.label});
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: color),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            label,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: color),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AttendanceStatusPill extends StatelessWidget {
+  const _AttendanceStatusPill(this.label, {required this.tone});
+
+  final String label;
+  final StatusTone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final (bg, fg, dot) = switch (tone) {
+      StatusTone.success => (
+          dark ? const Color(0xFF133524) : const Color(0xFFDCFCE7),
+          dark ? const Color(0xFF86EFAC) : const Color(0xFF166534),
+          dark ? const Color(0xFF22C55E) : const Color(0xFF16A34A),
+        ),
+      StatusTone.warning => (
+          dark ? const Color(0xFF3B2A10) : const Color(0xFFFEF3C7),
+          dark ? const Color(0xFFFDE68A) : const Color(0xFF854D0E),
+          dark ? const Color(0xFFF59E0B) : const Color(0xFFD97706),
+        ),
+      StatusTone.danger => (
+          colors.errorContainer,
+          colors.onErrorContainer,
+          colors.error,
+        ),
+      StatusTone.neutral => (
+          dark ? const Color(0xFF262238) : const Color(0xFFF2F0FA),
+          dark ? const Color(0xFFD4D0E5) : const Color(0xFF4B4563),
+          colors.primary,
+        ),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(KnectRadius.pill),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(
+                color: fg,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -396,11 +551,11 @@ class _ClockButtons extends StatelessWidget {
       key: Key(clockIn ? 'home.clockIn' : 'home.clockOut'),
       onPressed: next == null ? null : () => openClock(context, next!),
       style: FilledButton.styleFrom(
-          minimumSize: const Size.fromHeight(52),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+          minimumSize: const Size.fromHeight(50),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(KnectRadius.control))),
       icon:
-          Icon(clockIn ? Icons.login_rounded : Icons.logout_rounded, size: 20),
+          Icon(clockIn ? Icons.login_rounded : Icons.logout_rounded, size: 19),
       label: Text(clockIn ? 'Clock In' : 'Clock Out'),
     );
   }
@@ -735,25 +890,75 @@ class _DirectReports extends StatelessWidget {
 }
 
 class _AttendanceTime extends StatelessWidget {
-  const _AttendanceTime(
-      {required this.label,
-      required this.time,
-      required this.pending,
-      required this.timezone});
+  const _AttendanceTime({
+    required this.label,
+    required this.time,
+    required this.sublabel,
+    required this.subtone,
+    required this.timezone,
+  });
+
   final String label;
   final DateTime? time;
-  final bool pending;
+  final String? sublabel;
+  final StatusTone subtone;
   final String timezone;
+
   @override
-  Widget build(BuildContext context) =>
-      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: Theme.of(context).textTheme.bodySmall),
-        const SizedBox(height: 4),
-        Text(time == null ? '\u2014' : Clock.hm(time!, timezone),
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontFeatures: const [ui.FontFeature.tabularFigures()])),
-        if (pending) const Text('Pending approval'),
-      ]);
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    final subColor = switch (subtone) {
+      StatusTone.success =>
+        dark ? const Color(0xFF86EFAC) : const Color(0xFF166534),
+      StatusTone.warning =>
+        dark ? const Color(0xFFFDE68A) : const Color(0xFF854D0E),
+      StatusTone.danger => colors.error,
+      StatusTone.neutral => colors.onSurfaceVariant,
+    };
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colors.onSurfaceVariant,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Wrap(
+            spacing: 6,
+            runSpacing: 2,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                time == null ? '--:--' : Clock.hm(time!, timezone),
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: time == null ? colors.onSurfaceVariant : colors.onSurface,
+                  fontFeatures: const [ui.FontFeature.tabularFigures()],
+                ),
+              ),
+              if (sublabel != null)
+                Text(
+                  sublabel!,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: subColor,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _RecentRequests extends StatelessWidget {
