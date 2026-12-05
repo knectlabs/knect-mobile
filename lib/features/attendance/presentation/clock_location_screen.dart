@@ -5,11 +5,16 @@ part of 'clock_screen.dart';
 enum _LocationProblem { serviceOff, denied, deniedForever, unavailable }
 
 class ClockLocationScreen extends StatefulWidget {
-  const ClockLocationScreen(
-      {required this.action, required this.schedule, super.key});
+  const ClockLocationScreen({
+    required this.action,
+    required this.schedule,
+    this.livenessCamera = MlKitLivenessCamera.new,
+    super.key,
+  });
 
   final ClockAction action;
   final TodaySchedule schedule;
+  final LivenessCamera Function() livenessCamera;
 
   @override
   State<ClockLocationScreen> createState() => _ClockLocationScreenState();
@@ -164,7 +169,19 @@ class _ClockLocationScreenState extends State<ClockLocationScreen> {
       if (!mounted || confirmed != true) return;
     }
     ClockSubmission? submission;
-    if (needsSelfie) {
+    if (widget.schedule.livenessRequired) {
+      submission = await navigator.push<ClockSubmission>(
+        MaterialPageRoute(
+          builder: (_) => ClockLivenessScreen(
+            action: widget.action,
+            schedule: widget.schedule,
+            position: _position!,
+            outsideNote: note,
+            camera: widget.livenessCamera,
+          ),
+        ),
+      );
+    } else if (needsSelfie) {
       submission = await navigator.push<ClockSubmission>(
         MaterialPageRoute(
           builder: (_) => ClockSelfieScreen(

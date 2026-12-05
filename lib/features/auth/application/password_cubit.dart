@@ -60,6 +60,12 @@ class PasswordCubit extends Cubit<PasswordState> {
         'PASSWORD_UNCHANGED' => 'Choose a different password.',
         'SESSION_REFRESH_REQUIRED' =>
           'Sign in again before changing your password.',
+        'EMAIL_NOT_REGISTERED' => failure.message.isNotEmpty
+            ? failure.message
+            : 'This email is not registered.',
+        'ACCOUNT_NOT_ACTIVE' => failure.message.isNotEmpty
+            ? failure.message
+            : 'Account is not active. Contact HR.',
         'TOO_MANY_REQUESTS' ||
         'THROTTLER_LIMIT' =>
           'Too many attempts. Try again later.',

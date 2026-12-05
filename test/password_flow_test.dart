@@ -75,6 +75,69 @@ void main() {
     expect(find.byKey(const Key('home.name')), findsOneWidget);
     expect(repo.user.mustChangePassword, isFalse);
   });
+  testWidgets(
+      'forgot password surfaces EMAIL_NOT_REGISTERED and TOO_MANY_REQUESTS without showing Check your email',
+      (tester) async {
+    final repo = FakeAuthRepository()
+      ..passwordError = apiError(const ApiFailure(
+        kind: ApiFailureKind.http,
+        statusCode: 404,
+        code: 'EMAIL_NOT_REGISTERED',
+        message: 'Email belum terdaftar. Periksa kembali email Anda atau hubungi HR.',
+      ));
+    await pumpApp(tester, repository: repo);
+    await tester.ensureVisible(find.text('Forgot password?'));
+    await tester.tap(find.text('Forgot password?'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+        find.byKey(const Key('password.email')), 'unknown@example.test');
+    await tester.tap(find.byKey(const Key('password.submit')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+          'Email belum terdaftar. Periksa kembali email Anda atau hubungi HR.'),
+      findsOneWidget,
+    );
+    expect(find.text('Check your email'), findsNothing);
+
+    repo.passwordError = apiError(const ApiFailure(
+      kind: ApiFailureKind.http,
+      statusCode: 429,
+      code: 'TOO_MANY_REQUESTS',
+      message: 'Too many requests',
+    ));
+    await tester.tap(find.byKey(const Key('password.submit')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Too many attempts. Try again later.'), findsOneWidget);
+    expect(find.text('Check your email'), findsNothing);
+  });
+  test('password cubit maps EMAIL_NOT_REGISTERED and ACCOUNT_NOT_ACTIVE cleanly',
+      () async {
+    final repo = FakeAuthRepository()
+      ..passwordError = apiError(const ApiFailure(
+        kind: ApiFailureKind.http,
+        statusCode: 404,
+        code: 'EMAIL_NOT_REGISTERED',
+        message: '',
+      ));
+    final cubit = PasswordCubit(repo);
+    await cubit.request('missing@example.test');
+    expect(cubit.state.complete, isFalse);
+    expect(cubit.state.error, 'This email is not registered.');
+
+    repo.passwordError = apiError(const ApiFailure(
+      kind: ApiFailureKind.http,
+      statusCode: 403,
+      code: 'ACCOUNT_NOT_ACTIVE',
+      message: '',
+    ));
+    await cubit.request('inactive@example.test');
+    expect(cubit.state.complete, isFalse);
+    expect(cubit.state.error, 'Account is not active. Contact HR.');
+    await cubit.close();
+  });
   testWidgets('unactivated account explains invitation requirement',
       (tester) async {
     final repo = FakeAuthRepository()

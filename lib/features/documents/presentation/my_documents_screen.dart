@@ -30,7 +30,9 @@ class _MyDocumentsScreenState extends State<MyDocumentsScreen> {
 
   Future<void> _reload() async {
     final next = context.read<DocumentsRepository>().myDocuments();
-    setState(() => _future = next);
+    setState(() {
+      _future = next;
+    });
     await next;
   }
 
@@ -81,10 +83,18 @@ class _MyDocumentsScreenState extends State<MyDocumentsScreen> {
           }
           final docs = snapshot.data ?? const <EmployeeDocumentSummary>[];
           if (docs.isEmpty) {
-            return const EmptyView(
-              icon: Icons.folder_open_outlined,
-              title: 'No documents yet',
-              message: 'Documents shared by HR will appear here.',
+            return RefreshIndicator(
+              onRefresh: _reload,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: const [
+                  EmptyView(
+                    icon: Icons.folder_open_outlined,
+                    title: 'No documents yet',
+                    message: 'Documents shared by HR will appear here.',
+                  ),
+                ],
+              ),
             );
           }
           return RefreshIndicator(

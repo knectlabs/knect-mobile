@@ -37,6 +37,18 @@ class TeamActivityScreen extends StatelessWidget {
                 value: cubit.state,
                 onRetry: cubit.load,
                 builder: (records) {
+                  if (reports.isEmpty) {
+                    return ListView(
+                      children: const [
+                        EmptyView(
+                          icon: Icons.groups_outlined,
+                          title: 'No direct reports',
+                          message:
+                              'Team attendance for your direct reports appears here.',
+                        ),
+                      ],
+                    );
+                  }
                   final byEmployee = {for (final r in records) r.employeeId: r};
                   return ListView(
                     children: [

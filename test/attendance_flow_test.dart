@@ -9,6 +9,8 @@ import 'package:knect_mobile/features/shell/signed_in_scope.dart';
 import 'support/fake_auth_repository.dart';
 import 'package:knect_mobile/core/theme/app_theme.dart';
 import 'package:knect_mobile/features/attendance/data/attendance_repository.dart';
+import 'package:knect_mobile/features/attendance/data/liveness_camera.dart';
+import 'package:knect_mobile/features/attendance/domain/liveness.dart';
 import 'package:knect_mobile/features/attendance/presentation/clock_screen.dart';
 
 void main() {
@@ -92,7 +94,8 @@ void main() {
 
     Future<void> openFlow(WidgetTester tester, TodaySchedule schedule,
         {List<Object?>? results,
-        ClockAction action = ClockAction.clockIn}) async {
+        ClockAction action = ClockAction.clockIn,
+        LivenessCamera Function()? livenessCamera}) async {
       await tester.pumpWidget(MultiRepositoryProvider(
         providers: [
           RepositoryProvider<AttendanceRepository>.value(value: repository),
@@ -113,7 +116,11 @@ void main() {
                       final done = await Navigator.of(context).push<bool>(
                           MaterialPageRoute(
                               builder: (_) => ClockLocationScreen(
-                                  action: action, schedule: schedule)));
+                                    action: action,
+                                    schedule: schedule,
+                                    livenessCamera:
+                                        livenessCamera ?? MlKitLivenessCamera.new,
+                                  )));
                       results?.add(done);
                     },
                     child: const Text('Open clock'),
@@ -193,22 +200,26 @@ void main() {
     });
 
     testWidgets(
-        'livenessRequired uses single-capture ClockSelfieScreen without gesture challenges',
+        'livenessRequired pushes ClockLivenessScreen for gesture challenges',
         (tester) async {
       await openFlow(
-          tester,
-          _schedule(
-              faceVerificationRequired: true,
-              faceReferenceReady: true,
-              livenessRequired: true));
+        tester,
+        _schedule(
+            faceVerificationRequired: true,
+            faceReferenceReady: true,
+            livenessRequired: true),
+        livenessCamera: _FakeLivenessCamera.new,
+      );
 
       await tester.tap(find.byKey(const Key('clock.next')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
-      expect(find.byType(ClockSelfieScreen), findsOneWidget);
-      expect(find.byType(ClockLivenessScreen), findsNothing);
+      expect(find.byType(ClockLivenessScreen), findsOneWidget);
+      expect(find.byType(ClockSelfieScreen), findsNothing);
+      expect(find.text('Blink your eyes'), findsOneWidget);
       expect(repository.clockCalls, 0);
+      await tester.pumpWidget(const SizedBox.shrink());
     });
 
     testWidgets(
@@ -324,6 +335,14 @@ class _FakeAttendanceRepository implements AttendanceRepository {
   int uploadCalls = 0;
 
   @override
+  Future<LivenessChallenge> livenessChallenge() async => LivenessChallenge(
+        id: 'challenge-1',
+        actions: const [LivenessAction.blink],
+        expiresAt: DateTime.utc(2026, 11, 28, 1),
+        ttl: const Duration(seconds: 60),
+      );
+
+  @override
   Future<ClockSubmission> clock(ClockAction action, ClockPosition position,
       {String? selfieUrl, String? note, LivenessProof? liveness}) async {
     clockCalls++;
@@ -338,6 +357,21 @@ class _FakeAttendanceRepository implements AttendanceRepository {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeLivenessCamera implements LivenessCamera {
+  @override
+  Future<void> start(void Function(FaceSample?) onFace,
+      {void Function(String)? onError}) async {}
+
+  @override
+  Widget preview() => const ColoredBox(color: Colors.black);
+
+  @override
+  Future<String> takePicture() async => '/test/selfie.jpg';
+
+  @override
+  Future<void> dispose() async {}
 }
 
 class _FakeEmployeeRepository implements EmployeeRepository {

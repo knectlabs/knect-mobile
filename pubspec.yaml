@@ -1,7 +1,7 @@
 name: knect_mobile
 description: Knect employee mobile app.
 publish_to: none
-version: 0.1.0+18
+version: 0.1.0+19
 
 environment:
   sdk: '>=3.5.0 <4.0.0'

@@ -331,7 +331,12 @@ void main() {
     await tester.scrollUntilVisible(find.text('No announcements'), 200,
         scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
+    expect(find.text('Announcements'), findsOneWidget);
     expect(find.text('Company updates will appear here.'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('No requests yet'), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Your submitted requests will appear here.'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });

@@ -546,22 +546,30 @@ class _AnnouncementsPreview extends StatelessWidget {
     final state = context.watch<AnnouncementsCubit>().state;
     final announcements = state.valueOrPrevious;
 
+    Widget content;
     if (announcements == null) {
-      if (state is AsyncError<List<Announcement>>) {
-        return ErrorView(
-            message: failureMessage(state.failure),
-            onRetry: context.read<AnnouncementsCubit>().load);
-      }
-      return const Padding(
-          padding: EdgeInsets.all(16), child: SkeletonBox(height: 80));
-    }
-    if (announcements.isEmpty) {
-      return const EmptyView(
+      content = state is AsyncError<List<Announcement>>
+          ? ErrorView(
+              message: failureMessage(state.failure),
+              onRetry: context.read<AnnouncementsCubit>().load)
+          : const Padding(
+              padding: EdgeInsets.all(16), child: SkeletonBox(height: 80));
+    } else if (announcements.isEmpty) {
+      content = const EmptyView(
           icon: Icons.campaign_outlined,
           title: 'No announcements',
           message: 'Company updates will appear here.');
+    } else {
+      final latest = announcements.take(3).toList();
+      content = Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: Column(children: [
+            for (var i = 0; i < latest.length; i++) ...[
+              if (i > 0) const Divider(height: 1),
+              _PreviewRow(announcement: latest[i], tz: tz),
+            ],
+          ]));
     }
-    final latest = announcements.take(3).toList();
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _HomeSectionHeader(
@@ -573,14 +581,7 @@ class _AnnouncementsPreview extends StatelessWidget {
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           clipBehavior: Clip.antiAlias,
-          child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: Column(children: [
-                for (var i = 0; i < latest.length; i++) ...[
-                  if (i > 0) const Divider(height: 1),
-                  _PreviewRow(announcement: latest[i], tz: tz),
-                ],
-              ]))),
+          child: SizedBox(width: double.infinity, child: content)),
     ]);
   }
 }
@@ -778,10 +779,41 @@ class _RecentRequests extends StatelessWidget {
       ]..sort((a, b) => b.submittedAt.compareTo(a.submittedAt));
       content = requests.isEmpty
           ? Padding(
-              padding: const EdgeInsets.all(18),
-              child: Text('Your requests will appear here.',
-                  style: theme.textTheme.bodyMedium
-                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant)))
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surfaceContainerHighest,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.inbox_outlined,
+                      size: 22,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('No requests yet',
+                            style: theme.textTheme.titleSmall),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Your submitted requests will appear here.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            )
           : Column(children: [
               for (var i = 0; i < requests.take(2).length; i++) ...[
                 if (i > 0) const Divider(height: 1),

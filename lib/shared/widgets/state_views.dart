@@ -83,13 +83,22 @@ class EmptyView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.all(KnectSpacing.lg),
       padding: const EdgeInsets.symmetric(
-          horizontal: KnectSpacing.xxl, vertical: KnectSpacing.section),
+          horizontal: KnectSpacing.xl, vertical: KnectSpacing.xxl),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, size: 32, color: theme.colorScheme.onSurfaceVariant),
+        Container(
+          width: 56,
+          height: 56,
+          decoration: BoxDecoration(
+            color: colors.surfaceContainerHighest,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, size: 28, color: colors.onSurfaceVariant),
+        ),
         const SizedBox(height: KnectSpacing.md),
         Text(title,
             style: theme.textTheme.titleSmall, textAlign: TextAlign.center),
@@ -97,8 +106,8 @@ class EmptyView extends StatelessWidget {
           const SizedBox(height: KnectSpacing.sm),
           Text(message!,
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
+              style:
+                  theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
         ],
         if (action != null) ...[
           const SizedBox(height: KnectSpacing.xxl),
