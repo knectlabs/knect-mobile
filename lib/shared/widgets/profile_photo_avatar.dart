@@ -73,45 +73,19 @@ class _ProfilePhotoAvatarState extends State<ProfilePhotoAvatar> {
         if (bytes == null) {
           return InitialsAvatar(name: widget.name, radius: widget.radius);
         }
-        return Semantics(
-          button: true,
-          label: 'View profile photo',
-          child: Tooltip(
-            message: 'View profile photo',
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                builder: (_) => Scaffold(
-                  appBar: AppBar(title: const Text('Profile photo')),
-                  body: SafeArea(
-                      child: Center(
-                          child: InteractiveViewer(
-                    minScale: 1,
-                    maxScale: 4,
-                    child: Image.memory(bytes,
-                        fit: BoxFit.contain,
-                        width: double.infinity,
-                        errorBuilder: (_, __, ___) =>
-                            const Text('Photo could not be displayed.')),
-                  ))),
-                ),
-              )),
-              child: ClipOval(
-                child: Image.memory(
-                  bytes,
-                  cacheWidth: (widget.radius *
-                          2 *
-                          MediaQuery.devicePixelRatioOf(context))
-                      .ceil(),
-                  width: widget.radius * 2,
-                  height: widget.radius * 2,
-                  fit: BoxFit.cover,
-                  alignment: const Alignment(0, -0.3),
-                  errorBuilder: (context, error, stackTrace) =>
-                      InitialsAvatar(name: widget.name, radius: widget.radius),
-                ),
-              ),
-            ),
+        return ClipOval(
+          child: Image.memory(
+            bytes,
+            cacheWidth: (widget.radius *
+                    2 *
+                    MediaQuery.devicePixelRatioOf(context))
+                .ceil(),
+            width: widget.radius * 2,
+            height: widget.radius * 2,
+            fit: BoxFit.cover,
+            alignment: const Alignment(0, -0.3),
+            errorBuilder: (context, error, stackTrace) =>
+                InitialsAvatar(name: widget.name, radius: widget.radius),
           ),
         );
       });
