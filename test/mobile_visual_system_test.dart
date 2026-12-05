@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +13,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:knect_mobile/features/attendance/data/attendance_repository.dart';
 import 'package:knect_mobile/features/attendance/presentation/clock_screen.dart';
 import 'package:knect_mobile/core/config/app_config.dart';
+import 'package:knect_mobile/core/async/async_value.dart';
 import 'package:knect_mobile/core/network/api_client.dart';
 import 'package:knect_mobile/core/theme/knect_tokens.dart';
 import 'package:knect_mobile/core/time/format.dart';
@@ -19,6 +21,7 @@ import 'package:knect_mobile/features/announcements/presentation/announcement_de
 import 'package:knect_mobile/features/auth/application/auth_cubit.dart';
 import 'package:knect_mobile/features/auth/domain/auth_models.dart';
 import 'package:knect_mobile/main.dart';
+import 'package:knect_mobile/features/shell/signed_in_scope.dart';
 import 'package:knect_mobile/shared/widgets/skeleton_box.dart';
 import 'package:knect_mobile/shared/widgets/startup_splash.dart';
 import 'package:knect_mobile/core/theme/app_theme.dart';
@@ -34,7 +37,10 @@ class _Fixtures implements HttpClientAdapter {
       this.attendance,
       this.delaySchedule = false,
       this.recentRequests = false});
-  final bool failSchedule;
+  bool failSchedule;
+  String? clockInOpensAt;
+  String? clockInClosesAt;
+  int scheduleGets = 0;
   final bool emptyAnnouncements;
   final bool failRequest;
   final Map<String, Object?>? attendance;
@@ -46,6 +52,9 @@ class _Fixtures implements HttpClientAdapter {
   @override
   Future<ResponseBody> fetch(RequestOptions options,
       Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    if (options.path == '/schedules/me/today') {
+      scheduleGets++;
+    }
     if (failRequest &&
         options.method == 'POST' &&
         options.path.contains('overtime')) {
@@ -88,6 +97,8 @@ class _Fixtures implements HttpClientAdapter {
           'status': 'ACTIVE'
         },
       '/schedules/me/today' => {
+          'clockInOpensAt': clockInOpensAt,
+          'clockInClosesAt': clockInClosesAt,
           'date': '2026-10-06',
           'timezone': 'Asia/Jakarta',
           'status': 'SCHEDULED',
@@ -336,7 +347,8 @@ void main() {
     await tester.scrollUntilVisible(find.text('No requests yet'), 200,
         scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
-    expect(find.text('Your submitted requests will appear here.'), findsOneWidget);
+    expect(
+        find.text('Your submitted requests will appear here.'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -409,6 +421,87 @@ void main() {
         expect(find.byKey(const Key('home.clockIn')), findsNothing);
         expect(button('home.clockOut').enabled, canOut);
       }
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+  for (final beforeOpening in [true, false]) {
+    testWidgets(
+        'Home keeps Clock In disabled when window is ${beforeOpening ? 'not open' : 'closed'}',
+        (tester) async {
+      await _pump(tester);
+      final fixture = tester
+          .widget<KnectApp>(find.byType(KnectApp))
+          .apiClient
+          .dio
+          .httpClientAdapter as _Fixtures;
+      final now = DateTime.now().toUtc();
+      fixture.clockInOpensAt =
+          now.add(Duration(hours: beforeOpening ? 1 : -2)).toIso8601String();
+      fixture.clockInClosesAt =
+          now.add(Duration(hours: beforeOpening ? 2 : -1)).toIso8601String();
+      final cubit =
+          tester.element(find.byKey(const Key('home.name'))).read<TodayCubit>();
+      await tester.runAsync(cubit.load);
+      await tester.pumpAndSettle();
+      expect(cubit.state.valueOrPrevious!.needsClockIn, isTrue);
+      expect(find.byKey(const Key('home.clockOut')), findsNothing);
+      expect(
+          tester
+              .widget<FilledButton>(find.byKey(const Key('home.clockIn')))
+              .onPressed,
+          isNull);
+      expect(
+          find.textContaining(
+              beforeOpening ? 'Clock-in opens at' : 'Clock-in closed'),
+          findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+  for (final brightness in Brightness.values) {
+    testWidgets(
+        'Home failed refresh retains schedule and Retry recovers in ${brightness.name} at 200% text',
+        (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 844);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      tester.platformDispatcher.platformBrightnessTestValue = brightness;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      await _pump(tester);
+      final fixture = tester
+          .widget<KnectApp>(find.byType(KnectApp))
+          .apiClient
+          .dio
+          .httpClientAdapter as _Fixtures;
+      final cubit =
+          tester.element(find.byKey(const Key('home.name'))).read<TodayCubit>();
+      expect(cubit.state, isA<AsyncData<TodayStatus>>());
+      fixture.failSchedule = true;
+      await tester.runAsync(cubit.load);
+      await tester.pumpAndSettle();
+      expect(cubit.state, isA<AsyncError<TodayStatus>>());
+      expect(find.text('Regular Shift'), findsOneWidget);
+      final retry = find.byKey(const Key('home.retryAttendance'));
+      await tester.ensureVisible(retry);
+      await tester.pumpAndSettle();
+      expect(
+          find.byKey(const Key('home.attendanceRefreshError')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await _capture(tester, 'refresh-error-${brightness.name}-320-2x');
+      final requestsBeforeRetry = fixture.scheduleGets;
+      fixture.failSchedule = false;
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+      expect(fixture.scheduleGets, requestsBeforeRetry + 1);
+      expect(cubit.state, isA<AsyncData<TodayStatus>>());
+      expect(find.text('Regular Shift'), findsOneWidget);
+      expect(
+          find.byKey(const Key('home.attendanceRefreshError')), findsNothing);
+      expect(find.byKey(const Key('home.retryAttendance')), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     });

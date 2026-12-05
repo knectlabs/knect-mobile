@@ -152,3 +152,13 @@ Recent request rows open existing RequestTargetScreen, retaining server ownershi
 checks and normal request detail errors/retry. View all opens the Requests tab.
 Clock action selection still uses TodayStatus.next; pending server approvals are
 shown explicitly. No submission or approval is performed by opening Home.
+
+
+### Home attendance action and refresh feedback (2026-12-05)
+The button label follows the outstanding action (needsClockIn); enabling and
+submission still follow TodayStatus.next. Before clock-in opens and after its
+window closes, Clock In remains visible but disabled with the existing window
+explanation. Clock-out and pending approval behavior are unchanged.
+A failed schedule refresh retains the last loaded schedule and displays an inline
+live-region notice with Retry. Retry reloads TodayCubit; a successful response
+removes the notice. An initial load failure keeps its existing full error state.
