@@ -86,8 +86,9 @@ class HomeScreen extends StatelessWidget {
     ];
 
     return BlocProvider(
-      create: (context) =>
-          AnnouncementsCubit(context.read<AnnouncementsRepository>()),
+      create: (context) => AnnouncementsCubit(
+          context.read<AnnouncementsRepository>(),
+          pageSize: 3),
       child: Builder(
         builder: (context) {
           final unread = context.watch<UnreadCountCubit>().state;

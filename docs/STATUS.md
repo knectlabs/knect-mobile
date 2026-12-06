@@ -1,18 +1,27 @@
 # Knect Mobile implementation status
 
-Updated 29 November 2026. Later entries in [decisions](05_DECISIONS.md) supersede historical rollout notes.
+Updated 5 December 2026. Current source base is 0.1.0+22. Earlier +9/+11/+12 device
+notes and the November 29 test count are historical; verify actual package version
+before a later install. See [feature inventory](CURRENT_FEATURES.md).
 
-## Current behavior
+The employee app includes Home, directory/team, native attendance and correction
+flows, leave/overtime/reimbursement, approvals, Inbox/push routing, payroll/THR,
+private documents, performance goals/reviews, rich-text announcements with filters
+and protected attachments, profile photos and password/account flows.
 
-- Home, employee directory, requests, approvals, inbox, profile, payroll, performance and announcements use shared Knect components with neutral surfaces and violet action accents.
-- System light/dark mode is supported, including Google Maps. Attendance Log filters by month/year. Leave dates are separate single-date fields using the shared calendar; drag-range selection was removed at the user's request.
-- Live Attendance checks location and applicable camera/liveness requirements. Early clock-out warns without blocking solely because the shift has not ended; API cutoffs remain authoritative.
-- Profile photos support preview/retake/save, orientation normalization, useful rejection errors and refresh of attendance readiness. Face comparison runs on the API; the unused local TensorFlow model was removed.
-- Password-reset requests and change-password are implemented; activation/reset links use Admin web.
-- Request attachment upload/download supports request-specific formats, size/count limits and policy checks.
+The app follows system light/dark themes and bundles Roboto/Newsreader. Home uses
+the current approved card hierarchy, intended Clock In labels when its window is
+blocked, and a visible cached-data refresh failure with Retry. The Home preview
+fetches only three announcements; the full list keeps pagination/search/category
+filters. Legacy vector splash assets and the orphan SectionHeader were removed;
+startup remains native Flutter with BrandLight/wordmark and reduced-motion support.
+Active gesture liveness is enforced when the server requires it. No attendance
+validation, camera/geofence rule, approval or tenant boundary is weakened.
 
-## Verification and distribution
+Inbox currently supports read/unread, mark-all-read, paging, foreground refresh and
+swipe/Undo. Keep OS notification dismissal separate. Profile-photo avatar preview
+is disabled on the current account view by user direction.
 
-On 29 November 2026, 146 mobile automated tests passed and flutter analyze was clean. Release ARM64 APK built at approximately 34.7 MiB and was installed as an update on the connected Pixel 8 Pro. Build configuration and installation commands are in the [README](../README.md).
-
-Installation is not full acceptance. Real GPS/geofence, individual camera photos, face matching, liveness, push delivery, approval flows and financial results still need manual UAT. Device-reported liveness is not independently verified anti-spoofing. Do not infer complete feature parity with Talenta or a bug-free application from automated checks.
+See CLEANUP_2026-12-05.md for verification. Android build/install is distinct from
+iOS UAT and genuine GPS/camera/push/provider acceptance. No iOS build can be claimed
+from this Windows workspace. Keep real employee data out of exported screenshots.

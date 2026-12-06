@@ -1,6 +1,8 @@
 # Knect Mobile visual system
 
-Updated 2026-11-27. The design uses the original Knect violet palette and system light/dark mode, following the user's reversal of the earlier bright-only palette.
+Historical notes from 2026-11-27. Current styling is documented in STATUS.md, CURRENT_FEATURES.md and the latest accepted decisions. The old shared SectionHeader and legacy vector splash have been removed.
+
+Original snapshot: The design uses the original Knect violet palette and system light/dark mode, following the user's reversal of the earlier bright-only palette.
 
 ## Talenta alignment
 

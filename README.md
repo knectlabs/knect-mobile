@@ -122,3 +122,6 @@ Outside-location Inbox notifications open authorized approval details, including
 ## Reimbursement retry identity (2026-11-30)
 
 New mobile submissions carry a UUID v4 `clientRequestId`, reused for retries while claim details remain unchanged. A nullable unique key on organization, employee and client request ID makes concurrent retries return the original claim and approval without another notification. Reusing the key with different details returns 409 REIMBURSEMENT_SUBMISSION_CONFLICT. Identical expenses with a new key remain valid. Older clients without the key retain their existing behavior. The mobile key lives for the lifetime of the open form; reopening a form starts a new submission.
+
+
+Current feature coverage and limitations: [STATUS](docs/STATUS.md) and [shared feature inventory](docs/CURRENT_FEATURES.md). Historical device/build notes do not identify the latest installed version.

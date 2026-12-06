@@ -1,3 +1,12 @@
+## Current implementation snapshot (5 December 2026)
+
+Read `docs/STATUS.md` and `docs/CURRENT_FEATURES.md` before treating old roadmap or
+rollout notes as current. Features across payroll/THR/Coretax, bank-file export,
+data transfer, multi-step approvals, documents, lifecycle and rich announcements
+already exist. These snapshots update implementation status, not the architecture
+or security rules below. Check source/tests and preserve existing local changes.
+Shared pointers for Antigravity and Kiro live in GEMINI.md and .kiro/steering/.
+
 # Knect — AI Development Instructions
 
 ## 1. Project

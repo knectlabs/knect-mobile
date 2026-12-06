@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:knect_mobile/core/theme/app_theme.dart';
 import 'package:knect_mobile/shared/widgets/knect_bottom_sheet.dart';
 import 'package:knect_mobile/shared/widgets/menu_tile.dart';
-import 'package:knect_mobile/shared/widgets/section_header.dart';
 import 'package:knect_mobile/shared/widgets/skeleton_box.dart';
 import 'package:knect_mobile/shared/widgets/state_views.dart';
 
@@ -24,8 +23,6 @@ void main() {
             home: Scaffold(
                 body: Builder(
                     builder: (context) => ListView(children: [
-                          SectionHeader(
-                              title: 'Announcements', onAction: () => taps++),
                           MenuTile(
                               icon: Icons.history_outlined,
                               label: 'Attendance log',
@@ -55,9 +52,8 @@ void main() {
                               child: const Text('Open sheet')),
                         ])))));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('View all'));
         await tester.tap(find.text('Attendance log'));
-        expect(taps, 2);
+        expect(taps, 1);
         await tester.ensureVisible(find.text('Open sheet'));
         await tester.tap(find.text('Open sheet'));
         await tester.pumpAndSettle();

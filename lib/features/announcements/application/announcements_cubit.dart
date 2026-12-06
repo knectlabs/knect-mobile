@@ -4,6 +4,9 @@ import '../../../core/async/async_value.dart';
 import '../data/announcements_repository.dart';
 
 class _AnnouncementsParams {
+  _AnnouncementsParams({required this.pageSize})
+      : assert(pageSize > 0 && pageSize <= 100);
+  final int pageSize;
   String search = '';
   String? category;
   int page = 1;
@@ -14,8 +17,10 @@ class _AnnouncementsParams {
 /// Published announcements; load/refresh with [LoadCubit] and optional
 /// debounced search + category filter.
 class AnnouncementsCubit extends LoadCubit<List<Announcement>> {
-  AnnouncementsCubit(AnnouncementsRepository repository, {bool autoload = true})
-      : this._(repository, _AnnouncementsParams(), autoload: autoload);
+  AnnouncementsCubit(AnnouncementsRepository repository,
+      {bool autoload = true, int pageSize = 25})
+      : this._(repository, _AnnouncementsParams(pageSize: pageSize),
+            autoload: autoload);
 
   AnnouncementsCubit._(
     this._repository,
@@ -28,7 +33,7 @@ class AnnouncementsCubit extends LoadCubit<List<Announcement>> {
               search: _params.search,
               category: _params.category,
               page: 1,
-              limit: 25,
+              limit: _params.pageSize,
             );
             _params.hasMore = result.hasMore;
             return result.items;
@@ -90,7 +95,7 @@ class AnnouncementsCubit extends LoadCubit<List<Announcement>> {
         search: querySearch,
         category: queryCategory,
         page: _params.page + 1,
-        limit: 25,
+        limit: _params.pageSize,
       );
       if (isClosed ||
           _params.search != querySearch ||

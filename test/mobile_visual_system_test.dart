@@ -41,6 +41,7 @@ class _Fixtures implements HttpClientAdapter {
   String? clockInOpensAt;
   String? clockInClosesAt;
   int scheduleGets = 0;
+  final List<int> announcementLimits = [];
   final bool emptyAnnouncements;
   final bool failRequest;
   final Map<String, Object?>? attendance;
@@ -54,6 +55,9 @@ class _Fixtures implements HttpClientAdapter {
       Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
     if (options.path == '/schedules/me/today') {
       scheduleGets++;
+    }
+    if (options.path == '/announcements') {
+      announcementLimits.add(options.queryParameters['limit'] as int);
     }
     if (failRequest &&
         options.method == 'POST' &&
@@ -506,6 +510,17 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
   }
+  testWidgets('Home requests only the three announcement previews it displays',
+      (tester) async {
+    await _pump(tester);
+    final fixture = tester
+        .widget<KnectApp>(find.byType(KnectApp))
+        .apiClient
+        .dio
+        .httpClientAdapter as _Fixtures;
+    expect(fixture.announcementLimits, [3]);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
   testWidgets('Home recent request opens its actual details', (tester) async {
     await _pump(tester, recentRequests: true);
     await tester.scrollUntilVisible(

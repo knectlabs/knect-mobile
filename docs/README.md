@@ -25,3 +25,8 @@ Knect remains three separate repositories: API owns rules/data/storage, Admin pr
 - [Current palette, icons, and navigation](MOBILE_VISUAL_SYSTEM.md)
 
 - [Talenta behavior comparison and remaining differences](09_TALENTA_MOBILE_AUDIT.md)
+
+
+## Current implementation (5 December 2026)
+
+Start with [STATUS](STATUS.md), [current features](CURRENT_FEATURES.md), and [cleanup verification](CLEANUP_2026-12-05.md). Earlier rollout reports describe historical states.
