@@ -1,6 +1,6 @@
 # Knect Mobile implementation status
 
-Updated 5 December 2026. Current source base is 0.1.0+22. Earlier +9/+11/+12 device
+Updated 6 December 2026. Current release source is 0.1.0+23. Earlier +9/+11/+12 device
 notes and the November 29 test count are historical; verify actual package version
 before a later install. See [feature inventory](CURRENT_FEATURES.md).
 
