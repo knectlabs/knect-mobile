@@ -5,6 +5,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/async/async_value.dart';
 import '../../../core/time/format.dart';
+import '../../../shared/widgets/knect_duo_icon.dart';
+import '../../../shared/widgets/knect_surface.dart';
 import '../../../shared/widgets/navigation.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../announcements/presentation/announcement_detail_screen.dart';
@@ -149,31 +151,74 @@ class NotificationsList extends StatelessWidget {
                         ),
                       ],
                     )
-                  : ListView.separated(
-                      itemCount:
-                          notifications.length + 1 + (cubit.hasMore ? 1 : 0),
-                      separatorBuilder: (_, index) => index == 0
-                          ? const SizedBox.shrink()
-                          : const Divider(height: 1, indent: 72),
-                      itemBuilder: (context, index) {
-                        if (index == 0) {
-                          final unread =
-                              notifications.any((item) => item.unread);
-                          return Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
+                  : ListView(
+                      padding: const EdgeInsets.fromLTRB(19, 0, 19, 28),
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            TextButton(
+                              onPressed: notifications.any((item) => item.unread)
+                                  ? cubit.markAllRead
+                                  : null,
+                              child: const Text('Mark all as read'),
+                            ),
+                          ],
+                        ),
+                        KnectCard(
+                          child: Column(
                             children: [
-                              Padding(
-                                padding: const EdgeInsets.only(right: 8),
-                                child: TextButton(
-                                  onPressed: unread ? cubit.markAllRead : null,
-                                  child: const Text('Mark all as read'),
+                              for (var i = 0; i < notifications.length; i++) ...[
+                                if (i > 0)
+                                  const Divider(indent: 16, endIndent: 16),
+                                Builder(
+                                  builder: (context) {
+                                    final item = notifications[i];
+                                    final colors = Theme.of(context).colorScheme;
+                                    return Dismissible(
+                                      key: ValueKey('notification-${item.id}'),
+                                      direction: DismissDirection.endToStart,
+                                      background: Container(
+                                        color: colors.error,
+                                        alignment: Alignment.centerRight,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 20,
+                                        ),
+                                        child: Icon(
+                                          Icons.delete_outline,
+                                          color: colors.onError,
+                                        ),
+                                      ),
+                                      confirmDismiss: (_) async {
+                                        final ok =
+                                            await cubit.dismissRemote(item);
+                                        if (!ok && context.mounted) {
+                                          _showDeleteError(context);
+                                        }
+                                        return ok;
+                                      },
+                                      onDismissed: (_) {
+                                        cubit.removeLocal(item);
+                                        _showDeletedUndo(context, cubit, item);
+                                      },
+                                      child: _NotificationTile(
+                                        notification: item,
+                                        onOpen: (notification) =>
+                                            _openNotification(
+                                          context,
+                                          cubit,
+                                          notification,
+                                        ),
+                                      ),
+                                    );
+                                  },
                                 ),
-                              ),
+                              ],
                             ],
-                          );
-                        }
-                        if (index == notifications.length + 1) {
-                          return Padding(
+                          ),
+                        ),
+                        if (cubit.hasMore)
+                          Padding(
                             padding: const EdgeInsets.symmetric(vertical: 12),
                             child: Center(
                               child: TextButton(
@@ -192,43 +237,8 @@ class NotificationsList extends StatelessWidget {
                                 child: const Text('Load more'),
                               ),
                             ),
-                          );
-                        }
-                        final item = notifications[index - 1];
-                        final colors = Theme.of(context).colorScheme;
-                        return Dismissible(
-                          key: ValueKey('notification-${item.id}'),
-                          direction: DismissDirection.endToStart,
-                          background: Container(
-                            color: colors.error,
-                            alignment: Alignment.centerRight,
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
-                            child: Icon(
-                              Icons.delete_outline,
-                              color: colors.onError,
-                            ),
                           ),
-                          confirmDismiss: (_) async {
-                            final ok = await cubit.dismissRemote(item);
-                            if (!ok && context.mounted) {
-                              _showDeleteError(context);
-                            }
-                            return ok;
-                          },
-                          onDismissed: (_) {
-                            cubit.removeLocal(item);
-                            _showDeletedUndo(context, cubit, item);
-                          },
-                          child: _NotificationTile(
-                            notification: item,
-                            onOpen: (notification) => _openNotification(
-                              context,
-                              cubit,
-                              notification,
-                            ),
-                          ),
-                        );
-                      },
+                      ],
                     ),
             ),
           );
@@ -323,24 +333,26 @@ class _NotificationTile extends StatelessWidget {
     );
     final unread = notification.unread;
     final type = notification.type;
-    final (icon, color) = type == 'ANNOUNCEMENT_PUBLISHED'
-        ? (Icons.campaign_outlined, colors.primary)
-        : type.contains('APPROVED')
-            ? (Icons.check_circle, const Color(0xFF16A34A))
-            : type.contains('REJECTED')
-                ? (Icons.cancel, colors.error)
-                : type.contains('APPROVAL')
-                    ? (Icons.pending_actions, const Color(0xFFF59E0B))
-                    : (Icons.notifications, colors.primary);
+    final duoIcon = type == 'ANNOUNCEMENT_PUBLISHED'
+        ? KnectDuoIconName.megaphone
+        : type.contains('PAYSLIP') || type.contains('PAYROLL')
+            ? KnectDuoIconName.wallet
+            : type.contains('REIMBURSEMENT')
+                ? KnectDuoIconName.receiptText
+                : type.contains('APPROVED')
+                    ? KnectDuoIconName.check
+                    : type.contains('APPROVAL')
+                        ? KnectDuoIconName.clock
+                        : KnectDuoIconName.megaphone;
     return InkWell(
       onTap: () => onOpen(notification),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 12, 20),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Icon(icon, color: color, size: 26),
-            const SizedBox(width: 26),
+            KnectDuoIcon(duoIcon, size: 34),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -353,18 +365,20 @@ class _NotificationTile extends StatelessWidget {
                   ),
                   if (notification.message.isNotEmpty)
                     Padding(
-                      padding: const EdgeInsets.only(top: 2),
+                      padding: const EdgeInsets.only(top: 3),
                       child: Text(
                         notification.message,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall
                             ?.copyWith(color: colors.onSurfaceVariant),
                       ),
                     ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 3),
                   Text(
                     '${Clock.shortDate(Clock.toZone(notification.createdAt, tz))} · '
                     '${Clock.hm(notification.createdAt, tz)}',
-                    style: theme.textTheme.labelSmall
+                    style: theme.textTheme.bodySmall
                         ?.copyWith(color: colors.onSurfaceVariant),
                   ),
                 ],
@@ -372,10 +386,15 @@ class _NotificationTile extends StatelessWidget {
             ),
             if (unread)
               Padding(
-                padding: const EdgeInsets.only(top: 6, left: 8),
-                child: CircleAvatar(radius: 4, backgroundColor: colors.primary),
+                padding: const EdgeInsets.only(left: 8),
+                child: CircleAvatar(radius: 4.5, backgroundColor: colors.primary),
               ),
-            Icon(Icons.chevron_right, color: colors.onSurfaceVariant),
+            const SizedBox(width: 6),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 18,
+              color: colors.onSurfaceVariant,
+            ),
           ],
         ),
       ),

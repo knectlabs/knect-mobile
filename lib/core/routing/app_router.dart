@@ -15,6 +15,8 @@ import '../../features/notifications/data/notifications_repository.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/requests/presentation/requests_screen.dart';
 import '../../features/requests/data/requests_repository.dart';
+import '../../shared/widgets/knect_duo_icon.dart';
+import '../theme/knect_tokens.dart';
 
 abstract final class AppRoutes {
   static const login = '/login';
@@ -63,17 +65,17 @@ class AppRouter {
       },
       routes: [
         GoRoute(
-            path: AppRoutes.forgotPassword,
-            builder: (_, __) => const PasswordScreen(resetRequest: true)),
+          path: AppRoutes.forgotPassword,
+          builder: (_, __) => const PasswordScreen(resetRequest: true),
+        ),
         GoRoute(
-            path: AppRoutes.changePassword,
-            builder: (_, __) => const PasswordScreen()),
+          path: AppRoutes.changePassword,
+          builder: (_, __) => const PasswordScreen(),
+        ),
         GoRoute(
           path: AppRoutes.login,
           builder: (context, state) => const LoginScreen(),
         ),
-        // Tabs follow the Talenta-style layout the product owner chose
-        // (2026-10-04): attendance lives on Home; Payroll joins the Home apps.
         StatefulShellRoute.indexedStack(
           builder: (context, state, shell) => _TabShell(shell: shell),
           branches: [
@@ -115,97 +117,176 @@ RequestTarget? _requestTarget(GoRouterState state) {
   final id = state.uri.queryParameters['targetId'];
   if (type == null || id == null || id.isEmpty) return null;
   return RequestTarget(
-      type: type, id: id, approvalId: state.uri.queryParameters['approvalId']);
+    type: type,
+    id: id,
+    approvalId: state.uri.queryParameters['approvalId'],
+  );
 }
 
+/// Bottom navigation bar matching Knect.html `nav`:
+/// full-width white surface, 1px top border `#ebedf5`, soft top shadow,
+/// custom active/inactive SVG icons, 42x29 `#eeebff` pill, bold 11px DM Sans.
 class _TabShell extends StatelessWidget {
   const _TabShell({required this.shell});
 
   final StatefulNavigationShell shell;
+
+  static const _items = [
+    (label: 'Home', icon: KnectNavIconName.home, key: null),
+    (label: 'People', icon: KnectNavIconName.people, key: null),
+    (label: 'Requests', icon: KnectNavIconName.requests, key: null),
+    (label: 'Inbox', icon: KnectNavIconName.inbox, key: Key('nav.inbox')),
+    (label: 'Account', icon: KnectNavIconName.account, key: null),
+  ];
 
   @override
   Widget build(BuildContext context) {
     final unread = context.watch<UnreadCountCubit>().state;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final dark = theme.brightness == Brightness.dark;
+    final light = theme.brightness == Brightness.light;
+
     return Scaffold(
       body: shell,
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: colors.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(
-                color: colors.outlineVariant.withValues(alpha: dark ? 0.65 : 0.7),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: dark ? 0.28 : 0.06),
-                  blurRadius: 20,
-                  offset: const Offset(0, 6),
-                ),
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.surfaceContainerLowest,
+          border: Border(
+            top: BorderSide(color: colors.outlineVariant, width: 1),
+          ),
+          boxShadow: light ? KnectColors.navShadow : null,
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
+            child: Row(
+              children: [
+                for (var i = 0; i < _items.length; i++)
+                  Expanded(
+                    child: _NavItem(
+                      key: _items[i].key,
+                      label: _items[i].label,
+                      icon: _items[i].icon,
+                      selected: shell.currentIndex == i,
+                      badgeCount: i == 3 ? unread : 0,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        if (i == 3) {
+                          context.read<UnreadCountCubit>().refresh();
+                        }
+                        shell.goBranch(
+                          i,
+                          initialLocation: i == shell.currentIndex,
+                        );
+                      },
+                    ),
+                  ),
               ],
             ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(28),
-              child: NavigationBar(
-                backgroundColor: Colors.transparent,
-                elevation: 0,
-                height: 66 +
-                    (MediaQuery.textScalerOf(context).scale(12) / 12 - 1)
-                            .clamp(0, 1) *
-                        44,
-                selectedIndex: shell.currentIndex,
-                onDestinationSelected: (index) {
-                  HapticFeedback.selectionClick();
-                  if (index == 3) {
-                    context.read<UnreadCountCubit>().refresh();
-                  }
-                  shell.goBranch(index,
-                      initialLocation: index == shell.currentIndex);
-                },
-                destinations: [
-                  const NavigationDestination(
-                    icon: Icon(Icons.home_outlined),
-                    selectedIcon: Icon(Icons.home_rounded),
-                    label: 'Home',
-                  ),
-                  const NavigationDestination(
-                    icon: Icon(Icons.groups_outlined),
-                    selectedIcon: Icon(Icons.groups_rounded),
-                    label: 'Employees',
-                  ),
-                  const NavigationDestination(
-                    icon: Icon(Icons.add_circle_outline_rounded),
-                    selectedIcon: Icon(Icons.add_circle_rounded),
-                    label: 'Request',
-                  ),
-                  NavigationDestination(
-                    key: const Key('nav.inbox'),
-                    icon: Badge(
-                      isLabelVisible: unread > 0,
-                      label: Text(unread > 99 ? '99+' : '$unread'),
-                      child: const Icon(Icons.inbox_outlined),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.badgeCount,
+    required this.onTap,
+    super.key,
+  });
+
+  final String label;
+  final KnectNavIconName icon;
+  final bool selected;
+  final int badgeCount;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final light = Theme.of(context).brightness == Brightness.light;
+    final pillColor = selected
+        ? (light ? KnectColors.lilacSurface : colors.primaryContainer)
+        : Colors.transparent;
+    final labelColor =
+        selected ? colors.primary : colors.onSurfaceVariant;
+
+    return Semantics(
+      selected: selected,
+      button: true,
+      label: label,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    width: 42,
+                    height: 29,
+                    decoration: BoxDecoration(
+                      color: pillColor,
+                      borderRadius: BorderRadius.circular(KnectRadius.tabItem),
                     ),
-                    selectedIcon: Badge(
-                      isLabelVisible: unread > 0,
-                      label: Text(unread > 99 ? '99+' : '$unread'),
-                      child: const Icon(Icons.inbox_rounded),
+                    alignment: Alignment.center,
+                    child: KnectNavIcon(icon, selected: selected, size: 22),
+                  ),
+                  if (badgeCount > 0)
+                    Positioned(
+                      right: -2,
+                      top: -3,
+                      child: Container(
+                        constraints:
+                            const BoxConstraints(minWidth: 16, minHeight: 16),
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        decoration: BoxDecoration(
+                          color: KnectColors.badgeRed,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: colors.surfaceContainerLowest,
+                            width: 1.8,
+                          ),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          badgeCount > 99 ? '99+' : '$badgeCount',
+                          style: const TextStyle(
+                            fontFamily: KnectTypography.fontFamily,
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                            height: 1.1,
+                          ),
+                        ),
+                      ),
                     ),
-                    label: 'Inbox',
-                  ),
-                  const NavigationDestination(
-                    icon: Icon(Icons.person_outline_rounded),
-                    selectedIcon: Icon(Icons.person_rounded),
-                    label: 'Account',
-                  ),
                 ],
               ),
-            ),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: KnectTypography.fontFamily,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: labelColor,
+                ),
+              ),
+            ],
           ),
         ),
       ),

@@ -585,8 +585,7 @@ void main() {
   }
   setUpAll(() async {
     for (final pair in [
-      ('Roboto', 'KNECT_UI_FONT'),
-      ('Newsreader', 'KNECT_UI_EDITORIAL_FONT'),
+      ('DMSans', 'KNECT_UI_FONT'),
       ('MaterialIcons', 'KNECT_UI_ICON_FONT')
     ]) {
       final path = Platform.environment[pair.$2];
@@ -631,7 +630,7 @@ void main() {
       await tester.tap(find.text('Need My Approval'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      await tester.tap(find.text('Request', skipOffstage: false).last);
+      await tester.tap(find.text('Requests', skipOffstage: false).last);
       await tester.pumpAndSettle();
       expect(find.text('Approval inbox'), findsOneWidget);
       await _capture(tester, 'requests-$width');
@@ -763,8 +762,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
     await _pump(tester, signedIn: false);
     expect(
-        Theme.of(tester.element(find.text('Sign in to your account')))
-            .brightness,
+        Theme.of(tester.element(find.text('Welcome back'))).brightness,
         Brightness.dark);
     expect(tester.takeException(), isNull);
     await _capture(tester, 'login');

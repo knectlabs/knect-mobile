@@ -26,6 +26,7 @@ class _ClockLocationScreenState extends State<ClockLocationScreen> {
   _LocationProblem? _problem;
   bool _locating = false;
   bool _submitting = false;
+  bool _advancing = false;
   bool _profilePhotoAdded = false;
 
   AttendanceOffice? get _office => widget.schedule.office;
@@ -89,7 +90,16 @@ class _ClockLocationScreenState extends State<ClockLocationScreen> {
   void _fitCamera() => _mapKey.currentState?.fitCamera();
 
   Future<void> _next() async {
-    if (_submitting) return;
+    if (_submitting || _advancing) return;
+    _advancing = true;
+    try {
+      await _runNext();
+    } finally {
+      _advancing = false;
+    }
+  }
+
+  Future<void> _runNext() async {
     if (widget.schedule.faceVerificationRequired &&
         !widget.schedule.faceReferenceReady &&
         !_profilePhotoAdded) {
@@ -308,12 +318,7 @@ class _ClockLocationScreenState extends State<ClockLocationScreen> {
     final user = context.read<AuthCubit>().state.user;
     final profile = context.read<ProfileCubit>().state.valueOrPrevious;
     final name = profile?.fullName ?? user?.email ?? '?';
-    final initials = name
-        .split(RegExp(r'[\s@.]'))
-        .where((part) => part.isNotEmpty)
-        .take(2)
-        .map((part) => part[0].toUpperCase())
-        .join();
+    final initials = InitialsAvatar.initialsOf(name);
 
     return AttendanceMap(
       key: _mapKey,
@@ -546,33 +551,30 @@ class _OutOfRangeSheetState extends State<ClockOutsideLocationSheet> {
             EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
         child: ConstrainedBox(
           constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * .88,
+            maxHeight: MediaQuery.sizeOf(context).height * .92,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(8, 0, 20, 4),
+                padding: const EdgeInsets.fromLTRB(19, 0, 19, 12),
                 child: Row(
                   children: [
-                    IconButton(
-                      key: const Key('clock.outsideClose'),
-                      tooltip: 'Close',
-                      style: IconButton.styleFrom(
-                        foregroundColor: colors.onSurfaceVariant,
-                        minimumSize: const Size(44, 44),
-                      ),
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.close, size: 22),
-                    ),
-                    const SizedBox(width: 4),
                     Expanded(
                       child: Text(
-                        'You are out of range',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        'Outside office range',
+                        style: theme.textTheme.headlineSmall,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    KnectRoundButton(
+                      key: const Key('clock.outsideClose'),
+                      tooltip: 'Close',
+                      onTap: () => Navigator.pop(context),
+                      icon: Icon(
+                        Icons.close_rounded,
+                        size: 20,
+                        color: colors.onSurface,
                       ),
                     ),
                   ],
@@ -580,62 +582,48 @@ class _OutOfRangeSheetState extends State<ClockOutsideLocationSheet> {
               ),
               Flexible(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(
-                      KnectSpacing.xl, 12, KnectSpacing.xl, 24),
+                  padding: const EdgeInsets.fromLTRB(19, 4, 19, 26),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Center(
-                        child: Container(
-                          width: 72,
-                          height: 72,
-                          decoration: BoxDecoration(
-                            color: colors.errorContainer.withValues(alpha: 0.6),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.wrong_location_outlined,
-                            size: 34,
-                            color: colors.error,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
                       Text(
                         message,
-                        textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: colors.onSurfaceVariant,
                         ),
                       ),
-                      const SizedBox(height: 18),
-                      Container(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        decoration: BoxDecoration(
-                          color: colors.surfaceContainer,
-                          borderRadius: BorderRadius.circular(KnectRadius.card),
-                        ),
-                        child: Row(children: [
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
                           Expanded(
-                              child: _RangeFact(
-                                  label: 'Your distance',
-                                  value: formatDistance(widget.distance),
-                                  emphasis: colors.error)),
-                          Container(
-                              width: 1,
-                              height: 32,
-                              color: colors.outlineVariant),
+                            child: _RangeFactCard(
+                              icon: KnectDuoIconName.mapPinOff,
+                              tint: KnectTint.rose,
+                              label: 'Your distance',
+                              value: formatDistance(widget.distance),
+                              subtitle: 'From office',
+                            ),
+                          ),
+                          const SizedBox(width: 10),
                           Expanded(
-                              child: _RangeFact(
-                                  label: 'Allowed radius', value: radius)),
-                        ]),
+                            child: _RangeFactCard(
+                              icon: KnectDuoIconName.mapPin,
+                              tint: KnectTint.blue,
+                              label: 'Allowed radius',
+                              value: radius,
+                              subtitle: 'Office range',
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 8),
-                      Text(where,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodySmall
-                              ?.copyWith(color: colors.onSurfaceVariant)),
+                      Text(
+                        where,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
                       if (widget.action == ClockAction.clockOut &&
                           widget.endsAt != null &&
                           widget.timezone != null) ...[
@@ -648,21 +636,27 @@ class _OutOfRangeSheetState extends State<ClockOutsideLocationSheet> {
                       ],
                       if (noteRequired) ...[
                         const SizedBox(height: 16),
+                        Text(
+                          'Notes · required',
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: colors.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 7),
                         TextField(
                           key: const Key('clock.outsideNote'),
                           controller: _note,
                           maxLength: 500,
-                          minLines: 1,
+                          minLines: 2,
                           maxLines: 3,
                           textCapitalization: TextCapitalization.sentences,
                           onChanged: (_) => setState(() {}),
                           decoration: const InputDecoration(
-                            labelText: 'Notes *',
                             hintText: 'e.g. Meeting at the client office',
                           ),
                         ),
                       ],
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 18),
                       if (canContinue)
                         FilledButton(
                           onPressed: noteRequired && _note.text.trim().isEmpty
@@ -682,8 +676,8 @@ class _OutOfRangeSheetState extends State<ClockOutsideLocationSheet> {
                           child: const Text('Recheck location'),
                         ),
                       if (canContinue) ...[
-                        const SizedBox(height: 4),
-                        TextButton(
+                        const SizedBox(height: 10),
+                        OutlinedButton(
                           onPressed: () => Navigator.pop(
                               context, const _OutOfRangeResult.recheck()),
                           child: const Text('Recheck location'),
@@ -701,23 +695,66 @@ class _OutOfRangeSheetState extends State<ClockOutsideLocationSheet> {
   }
 }
 
-class _RangeFact extends StatelessWidget {
-  const _RangeFact({required this.label, required this.value, this.emphasis});
+class _RangeFactCard extends StatelessWidget {
+  const _RangeFactCard({
+    required this.icon,
+    required this.tint,
+    required this.label,
+    required this.value,
+    required this.subtitle,
+  });
+
+  final KnectDuoIconName icon;
+  final KnectTint tint;
   final String label;
   final String value;
-  final Color? emphasis;
+  final String subtitle;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(children: [
-      Text(label,
-          style: theme.textTheme.bodySmall
-              ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-      const SizedBox(height: 4),
-      Text(value,
-          style: theme.textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.w700, color: emphasis)),
-    ]);
+    final light = Theme.of(context).brightness == Brightness.light;
+    final fg = light
+        ? tint.foreground
+        : Color.lerp(tint.foreground, Colors.white, 0.45)!;
+    return KnectCard(
+      tint: tint,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          KnectDuoIcon(icon, size: 30),
+          const SizedBox(height: 10),
+          Text(
+            label,
+            style: TextStyle(
+              fontFamily: KnectTypography.fontFamily,
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: fg,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: TextStyle(
+              fontFamily: KnectTypography.fontFamily,
+              fontSize: 21,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.65,
+              color: fg,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            subtitle,
+            style: TextStyle(
+              fontFamily: KnectTypography.fontFamily,
+              fontSize: 12,
+              color: fg.withValues(alpha: 0.85),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

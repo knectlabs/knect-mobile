@@ -1,72 +1,51 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
-/// Shared light treatment links launch and the attendance surface.
-class BrandLight extends StatelessWidget {
-  const BrandLight({required this.child, this.progress = 1, super.key});
-  final Widget child;
-  final double progress;
-  @override
-  Widget build(BuildContext context) => CustomPaint(
-        painter: _LightPainter(
-            dark: Theme.of(context).brightness == Brightness.dark,
-            progress: progress),
-        child: child,
-      );
-}
+import '../../core/theme/knect_tokens.dart';
 
-class _LightPainter extends CustomPainter {
-  const _LightPainter({required this.dark, required this.progress});
-  final bool dark;
-  final double progress;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    canvas.drawRect(
-        rect,
-        Paint()
-          ..shader = LinearGradient(
-            begin: Alignment(-1 + .3 * progress, 1),
-            end: Alignment.topRight,
-            colors: dark
-                ? const [Color(0xFF30264F), Color(0xFF1C1F24)]
-                : const [Color(0xFFEAE5FF), Color(0xFFFAFAFD)],
-          ).createShader(rect));
-    final random = math.Random(17);
-    final ink = Paint()
-      ..color = const Color(0xFF635BFF).withValues(alpha: dark ? .12 : .07);
-    // Fixed seed and bounded count keep the grain stable during the light sweep.
-    for (var i = 0; i < 1100; i++) {
-      final x = random.nextDouble() * size.width;
-      final y = random.nextDouble() * size.height;
-      if (x / size.width + y / size.height > 1.1) {
-        canvas.drawCircle(Offset(x, y), .45, ink);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_LightPainter oldDelegate) =>
-      oldDelegate.dark != dark || oldDelegate.progress != progress;
-}
-
+/// Knect wordmark matching Knect.html `.logo` (30px DM Sans bold, -2.4 tracking)
+/// and `.sp-logo` (64px DM Sans bold, -4.5 tracking, mint dot on dark hero).
 class KnectWordmark extends StatelessWidget {
-  const KnectWordmark({this.size = 32, super.key});
+  const KnectWordmark({
+    this.size = 30,
+    this.color,
+    this.dotColor,
+    this.shadows,
+    super.key,
+  });
+
   final double size;
+  final Color? color;
+  final Color? dotColor;
+  final List<Shadow>? shadows;
+
   @override
-  Widget build(BuildContext context) => Text.rich(
-        TextSpan(text: 'knect', children: [
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final baseColor = color ?? colors.onSurface;
+    final accentDot = dotColor ?? colors.primary;
+    // Matches -2.4px at 30px and -4.5px at 64px (~ -0.075 * size)
+    final tracking = size >= 56 ? -4.5 : -size * 0.08;
+    return Text.rich(
+      TextSpan(
+        text: 'knect',
+        children: [
           TextSpan(
-              text: '.',
-              style: TextStyle(color: Theme.of(context).colorScheme.primary))
-        ]),
-        semanticsLabel: 'Knect',
-        textScaler: TextScaler.noScaling,
-        style: TextStyle(
-            fontSize: size,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -size * .05,
-            height: 1.1,
-            color: Theme.of(context).colorScheme.onSurface),
-      );
+            text: '.',
+            style: TextStyle(color: accentDot),
+          ),
+        ],
+      ),
+      semanticsLabel: 'Knect',
+      textScaler: TextScaler.noScaling,
+      style: TextStyle(
+        fontFamily: KnectTypography.fontFamily,
+        fontSize: size,
+        fontWeight: FontWeight.w700,
+        letterSpacing: tracking,
+        height: 1.0,
+        color: baseColor,
+        shadows: shadows,
+      ),
+    );
+  }
 }

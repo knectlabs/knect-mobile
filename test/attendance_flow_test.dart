@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:go_router/go_router.dart';
+import 'package:knect_mobile/core/routing/app_router.dart';
 import 'package:knect_mobile/features/auth/application/auth_cubit.dart';
 import 'package:knect_mobile/features/employee/data/employee_repository.dart';
 import 'package:knect_mobile/features/shell/signed_in_scope.dart';
@@ -233,11 +235,11 @@ void main() {
       await tester.tap(find.byKey(const Key('clock.next')));
       await tester.pumpAndSettle();
 
-      expect(find.text('You are out of range'), findsOneWidget);
+      expect(find.text('Outside office range'), findsOneWidget);
       expect(find.byKey(const Key('clock.outsideClose')), findsOneWidget);
       await tester.tap(find.byKey(const Key('clock.outsideClose')));
       await tester.pumpAndSettle();
-      expect(find.text('You are out of range'), findsNothing);
+      expect(find.text('Outside office range'), findsNothing);
       expect(repository.clockCalls, 0);
 
       await tester.tap(find.byKey(const Key('clock.next')));
@@ -282,7 +284,8 @@ void main() {
       expect(find.byType(ClockLocationScreen), findsNothing);
     });
 
-    testWidgets('successful submission opens the result screen',
+    testWidgets(
+        'successful submission opens the result screen and Back to home closes flow',
         (tester) async {
       repository.submission = ClockSubmission.fromJson({
         'id': 'record',
@@ -293,7 +296,8 @@ void main() {
         'clockInAt': '2026-11-27T01:00:00Z',
         'anomalies': []
       });
-      await openFlow(tester, _schedule());
+      final results = <Object?>[];
+      await openFlow(tester, _schedule(), results: results);
 
       await tester.tap(find.byKey(const Key('clock.next')));
       await tester.pumpAndSettle();
@@ -302,6 +306,70 @@ void main() {
 
       expect(repository.clockCalls, 1);
       expect(find.text('You are clocked in'), findsOneWidget);
+
+      await tester.tap(find.text('Back to home'));
+      await tester.pumpAndSettle();
+      expect(results, [true]);
+      expect(find.byType(ClockResultScreen), findsNothing);
+      expect(find.byType(ClockLocationScreen), findsNothing);
+    });
+
+    testWidgets(
+        'Back to home pops multi-level rootNavigator stack back to Home in one tap',
+        (tester) async {
+      final record = AttendanceRecord.fromJson({
+        'id': 'record',
+        'employee': {'id': 'employee'},
+        'date': '2026-11-27',
+        'timezone': 'Asia/Jakarta',
+        'status': 'PRESENT',
+        'clockInAt': '2026-11-27T01:00:00Z',
+        'anomalies': []
+      });
+      final router = GoRouter(
+        initialLocation: AppRoutes.home,
+        routes: [
+          GoRoute(
+            path: AppRoutes.home,
+            builder: (context, _) => Scaffold(
+              body: Center(
+                child: FilledButton(
+                  onPressed: () {
+                    final nav = Navigator.of(context, rootNavigator: true);
+                    nav.push(MaterialPageRoute<void>(
+                      builder: (_) => const Scaffold(body: Text('Intermediate')),
+                    ));
+                    nav.push(MaterialPageRoute<void>(
+                      builder: (_) => ClockResultScreen(
+                        action: ClockAction.clockIn,
+                        record: record,
+                      ),
+                    ));
+                  },
+                  child: const Text('Home root'),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(MaterialApp.router(
+        theme: AppTheme.light,
+        routerConfig: router,
+      ));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Home root'));
+      await tester.pumpAndSettle();
+      expect(find.text('You are clocked in'), findsOneWidget);
+
+      await tester.tap(find.text('Back to home'));
+      await tester.pumpAndSettle();
+      expect(find.text('Home root'), findsOneWidget);
+      expect(find.text('Intermediate'), findsNothing);
+      expect(find.byType(ClockResultScreen), findsNothing);
     });
   });
 }

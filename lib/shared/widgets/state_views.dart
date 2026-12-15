@@ -88,7 +88,9 @@ class EmptyView extends StatelessWidget {
       width: double.infinity,
       margin: const EdgeInsets.all(KnectSpacing.lg),
       padding: const EdgeInsets.symmetric(
-          horizontal: KnectSpacing.xl, vertical: KnectSpacing.xxl),
+        horizontal: KnectSpacing.xl,
+        vertical: KnectSpacing.xxl,
+      ),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Container(
           width: 56,
@@ -100,18 +102,24 @@ class EmptyView extends StatelessWidget {
           child: Icon(icon, size: 28, color: colors.onSurfaceVariant),
         ),
         const SizedBox(height: KnectSpacing.md),
-        Text(title,
-            style: theme.textTheme.titleSmall, textAlign: TextAlign.center),
+        Text(
+          title,
+          style: theme.textTheme.titleSmall,
+          textAlign: TextAlign.center,
+        ),
         if (message != null) ...[
           const SizedBox(height: KnectSpacing.sm),
-          Text(message!,
-              textAlign: TextAlign.center,
-              style:
-                  theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+          Text(
+            message!,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
         ],
         if (action != null) ...[
           const SizedBox(height: KnectSpacing.xxl),
-          action!
+          action!,
         ],
       ]),
     );
@@ -129,21 +137,21 @@ class SkeletonList extends StatelessWidget {
     final color = Theme.of(context).colorScheme.surfaceContainerHighest;
     return ListView.separated(
       physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(19),
       itemCount: count,
       separatorBuilder: (_, __) => const SizedBox(height: 12),
       itemBuilder: (_, __) => Container(
         height: 72,
         decoration: BoxDecoration(
           color: color,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(KnectRadius.card),
         ),
       ),
     );
   }
 }
 
-/// Coloured status label (approval / attendance states).
+/// Coloured pill status label matching Knect.html `.chip` (30px radius, 11px bold).
 class StatusChip extends StatelessWidget {
   const StatusChip(this.label, {this.tone = StatusTone.neutral, super.key});
 
@@ -168,36 +176,48 @@ class StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final (background, foreground) = switch (tone) {
       StatusTone.success => (
-          const Color(0xFF1F8A5B).withValues(alpha: dark ? 0.25 : 0.12),
-          dark ? const Color(0xFF7FD8AE) : const Color(0xFF13643F),
+          dark
+              ? KnectColors.success.withValues(alpha: 0.25)
+              : KnectColors.successSurface,
+          dark ? const Color(0xFF7FD8AE) : KnectColors.success,
         ),
       StatusTone.warning => (
-          const Color(0xFFC98A0B).withValues(alpha: dark ? 0.25 : 0.14),
-          dark ? const Color(0xFFF2C66D) : const Color(0xFF7A5205),
+          dark
+              ? KnectColors.warning.withValues(alpha: 0.25)
+              : KnectColors.warningSurface,
+          dark ? const Color(0xFFF2C66D) : KnectColors.warning,
         ),
       StatusTone.danger => (
-          colors.error.withValues(alpha: dark ? 0.2 : 0.12),
-          dark ? colors.error : colors.onErrorContainer,
+          dark
+              ? KnectColors.danger.withValues(alpha: 0.24)
+              : KnectColors.dangerSurface,
+          dark ? const Color(0xFFFF8AA1) : KnectColors.danger,
         ),
       StatusTone.neutral => (
-          colors.surfaceContainerHighest,
-          colors.onSurfaceVariant
+          dark
+              ? KnectColors.slateFg.withValues(alpha: 0.25)
+              : KnectColors.slateBg,
+          dark ? const Color(0xFFC5CEE0) : KnectColors.slateFg,
         ),
     };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(KnectRadius.pill),
       ),
       child: Text(
         label,
         style: TextStyle(
-            color: foreground, fontSize: 12, fontWeight: FontWeight.w600),
+          fontFamily: KnectTypography.fontFamily,
+          color: foreground,
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          height: 1.15,
+        ),
       ),
     );
   }
@@ -209,5 +229,6 @@ void showMessage(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
-        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating));
+      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+    );
 }

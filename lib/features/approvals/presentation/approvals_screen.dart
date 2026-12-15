@@ -1,14 +1,18 @@
-import '../../requests/presentation/request_attachments.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/async/async_value.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/theme/knect_tokens.dart';
 import '../../../core/time/format.dart';
-import '../../../shared/widgets/state_views.dart';
+import '../../../shared/widgets/initials_avatar.dart';
 import '../../../shared/widgets/knect_bottom_sheet.dart';
+import '../../../shared/widgets/knect_duo_icon.dart';
+import '../../../shared/widgets/knect_surface.dart';
+import '../../../shared/widgets/state_views.dart';
 import '../../auth/application/auth_cubit.dart';
+import '../../requests/presentation/request_attachments.dart';
 import '../data/approvals_repository.dart';
 
 class _InboxCubit extends LoadCubit<List<Approval>> {
@@ -16,37 +20,51 @@ class _InboxCubit extends LoadCubit<List<Approval>> {
       : super(() => repository.inbox(pending: pending));
 }
 
-/// Approval history for managers and HR: pending decisions and decided ones.
-class ApprovalsScreen extends StatelessWidget {
+/// Approval history for managers and HR (Screens 37–39): pending decisions
+/// and decided ones with pill tab switcher.
+class ApprovalsScreen extends StatefulWidget {
   const ApprovalsScreen({super.key});
 
   @override
+  State<ApprovalsScreen> createState() => _ApprovalsScreenState();
+}
+
+class _ApprovalsScreenState extends State<ApprovalsScreen> {
+  int _tab = 0;
+
+  @override
   Widget build(BuildContext context) {
-    return const DefaultTabController(
-      length: 2,
-      child: Scaffold(
-        appBar: _ApprovalsAppBar(),
-        body: TabBarView(
-          children: [ApprovalList(pending: true), ApprovalList(pending: false)],
+    return Scaffold(
+      body: KnectPageBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              const KnectTopBar(title: 'Approvals'),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(19, 0, 19, 12),
+                child: KnectPillTabs(
+                  labels: const ['Pending', 'Decided'],
+                  selectedIndex: _tab,
+                  onChanged: (idx) => setState(() => _tab = idx),
+                ),
+              ),
+              Expanded(
+                child: _tab == 0
+                    ? const ApprovalList(
+                        key: ValueKey('approvals.pending'),
+                        pending: true,
+                      )
+                    : const ApprovalList(
+                        key: ValueKey('approvals.decided'),
+                        pending: false,
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
-}
-
-class _ApprovalsAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const _ApprovalsAppBar();
-
-  @override
-  Size get preferredSize =>
-      const Size.fromHeight(kToolbarHeight + kTextTabBarHeight);
-
-  @override
-  Widget build(BuildContext context) => AppBar(
-        title: const Text('Approvals'),
-        bottom:
-            const TabBar(tabs: [Tab(text: 'Pending'), Tab(text: 'Decided')]),
-      );
 }
 
 /// Approvals assigned to the signed-in user (pending or decided).
@@ -83,30 +101,44 @@ class _Inbox extends StatelessWidget {
         onRetry: cubit.load,
         builder: (approvals) => approvals.isEmpty
             ? ListView(
+                padding: const EdgeInsets.symmetric(horizontal: 19),
                 children: [
-                  EmptyView(
-                    icon: Icons.task_alt,
-                    title: pending ? 'All caught up' : 'No decisions yet',
-                    message: pending
-                        ? 'New requests from your team will appear here.'
-                        : 'Requests you approve or reject are listed here.',
+                  KnectCard(
+                    child: EmptyView(
+                      icon: Icons.task_alt,
+                      title: pending ? 'All caught up' : 'No decisions yet',
+                      message: pending
+                          ? 'New requests from your team will appear here.'
+                          : 'Requests you approve or reject are listed here.',
+                    ),
                   ),
                 ],
               )
-            : ListView.separated(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                itemCount: approvals.length,
-                separatorBuilder: (_, __) =>
-                    const Divider(height: 1, indent: 72),
-                itemBuilder: (context, index) => _ApprovalTile(
-                  approval: approvals[index],
-                  timezone: tz,
-                  trailing: pending
-                      ? null
-                      : StatusChip.approval(approvals[index].status),
-                  onTap:
-                      pending ? () => _decide(context, approvals[index]) : null,
-                ),
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(19, 2, 19, 28),
+                children: [
+                  KnectCard(
+                    child: Column(
+                      children: [
+                        for (var i = 0; i < approvals.length; i++) ...[
+                          if (i > 0) const Divider(indent: 16, endIndent: 16),
+                          _ApprovalTile(
+                            approval: approvals[i],
+                            timezone: tz,
+                            index: i,
+                            pending: pending,
+                            trailing: pending
+                                ? null
+                                : StatusChip.approval(approvals[i].status),
+                            onTap: pending
+                                ? () => _decide(context, approvals[i])
+                                : null,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
               ),
       ),
     );
@@ -127,8 +159,11 @@ class _Inbox extends StatelessWidget {
 }
 
 class ApprovalDecisionForm extends StatefulWidget {
-  const ApprovalDecisionForm(
-      {required this.approval, required this.repository, super.key});
+  const ApprovalDecisionForm({
+    required this.approval,
+    required this.repository,
+    super.key,
+  });
 
   final Approval approval;
   final ApprovalsRepository repository;
@@ -170,10 +205,12 @@ class _ApprovalDecisionFormState extends State<ApprovalDecisionForm> {
         approvedMinutes: approve ? int.tryParse(_minutes.text) : null,
       );
       navigator.pop(true);
-      messenger.showSnackBar(SnackBar(
-        content: Text(approve ? 'Request approved.' : 'Request rejected.'),
-        behavior: SnackBarBehavior.floating,
-      ));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(approve ? 'Request approved.' : 'Request rejected.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     } catch (error) {
       if (mounted) {
         setState(() {
@@ -187,75 +224,151 @@ class _ApprovalDecisionFormState extends State<ApprovalDecisionForm> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final approval = widget.approval;
     final busy = _busyApprove != null;
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        0,
-        0,
-        0,
-        16,
-      ),
+      padding: const EdgeInsets.only(bottom: 12),
       child: SafeArea(
+        top: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(approval.typeLabel.toUpperCase(),
-                style: theme.textTheme.labelMedium),
-            const SizedBox(height: 4),
-            Text(approval.requesterName, style: theme.textTheme.titleLarge),
-            if (approval.title != null)
-              Text(approval.title!, style: theme.textTheme.bodyLarge),
-            if (approval.subtitle != null)
-              Text(
-                approval.subtitle!,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+            // Requester header row matching Knect.html Screen 38
+            Row(
+              children: [
+                InitialsAvatar(
+                  name: approval.requesterName,
+                  radius: 20,
+                  tint: KnectTint.rose,
                 ),
-              ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        approval.requesterName,
+                        style: theme.textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        [
+                          approval.title ?? approval.typeLabel,
+                          if (approval.subtitle != null) approval.subtitle!,
+                        ].join(' · '),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                StatusChip.approval(approval.status),
+              ],
+            ),
             const SizedBox(height: 16),
             if (approval.reason != null) ...[
-              Text('Reason', style: theme.textTheme.labelLarge),
-              const SizedBox(height: 4),
-              Text(approval.reason!),
+              Text('Reason', style: theme.textTheme.titleSmall),
+              const SizedBox(height: 6),
+              Text(
+                approval.reason!,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  height: 1.55,
+                ),
+              ),
               const SizedBox(height: 16),
             ],
             if (approval.steps.length > 1) ...[
               Text(
-                'Approval stages (${approval.currentStep}/${approval.steps.length})',
-                style: theme.textTheme.labelLarge,
+                'Approval stages · ${approval.currentStep} of ${approval.steps.length}',
+                style: theme.textTheme.titleMedium,
               ),
-              const SizedBox(height: 6),
-              for (final step in approval.steps)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Text(
-                    'Step ${step.stepOrder}${step.label != null ? ' · ${step.label}' : ''}: ${step.actorLabel} (${step.status})',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontWeight: step.isCurrent ? FontWeight.w600 : null,
-                      color: step.isCurrent
-                          ? theme.colorScheme.primary
-                          : theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
+              const SizedBox(height: 10),
+              KnectCard(
+                child: Column(
+                  children: [
+                    for (var i = 0; i < approval.steps.length; i++) ...[
+                      if (i > 0) const Divider(indent: 16, endIndent: 16),
+                      Builder(
+                        builder: (context) {
+                          final step = approval.steps[i];
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 14,
+                            ),
+                            child: Row(
+                              children: [
+                                InitialsAvatar(
+                                  name: '${step.stepOrder}',
+                                  radius: 18,
+                                  tint: step.isCurrent
+                                      ? KnectTint.purple
+                                      : KnectTint.slate,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        step.actorLabel,
+                                        style: theme.textTheme.titleSmall,
+                                      ),
+                                      if (step.label != null) ...[
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          step.label!,
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                            color: colors.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                StatusChip.approval(step.status),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ],
                 ),
-              const SizedBox(height: 12),
+              ),
+              const SizedBox(height: 14),
             ],
             RequestAttachmentList(files: approval.attachments),
             if (approval.isOvertime) ...[
+              Text(
+                'Approved minutes (optional)',
+                style: theme.textTheme.labelMedium,
+              ),
+              const SizedBox(height: 7),
               TextField(
                 controller: _minutes,
                 enabled: !busy,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 decoration: const InputDecoration(
-                  labelText: 'Approved minutes (optional)',
-                  helperText: 'Leave empty to approve the requested time.',
+                  hintText: 'Leave empty to approve the requested time.',
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
             ],
+            Text(
+              'Comment · required to reject',
+              style: theme.textTheme.labelMedium,
+            ),
+            const SizedBox(height: 7),
             TextField(
               key: const Key('approval.comment'),
               controller: _comment,
@@ -264,13 +377,12 @@ class _ApprovalDecisionFormState extends State<ApprovalDecisionForm> {
               minLines: 2,
               maxLines: 4,
               decoration: const InputDecoration(
-                labelText: 'Comment',
-                helperText: 'Required when rejecting.',
+                hintText: 'Add a note for the employee',
               ),
             ),
             if (_error != null) ...[
               const SizedBox(height: 8),
-              Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
+              Text(_error!, style: TextStyle(color: colors.error)),
             ],
             const SizedBox(height: 16),
             Row(
@@ -278,22 +390,20 @@ class _ApprovalDecisionFormState extends State<ApprovalDecisionForm> {
                 Expanded(
                   child: OutlinedButton(
                     key: const Key('approval.reject'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: theme.colorScheme.error,
-                      minimumSize: const Size.fromHeight(52),
-                    ),
                     onPressed: busy ? null : () => _submit(false),
                     child:
                         Text(_busyApprove == false ? 'Rejecting…' : 'Reject'),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 Expanded(
-                  child: FilledButton(
+                  child: FilledButton.icon(
                     key: const Key('approval.approve'),
                     onPressed: busy ? null : () => _submit(true),
-                    child:
-                        Text(_busyApprove == true ? 'Approving…' : 'Approve'),
+                    icon: const Icon(Icons.check_rounded, size: 18),
+                    label: Text(
+                      _busyApprove == true ? 'Approving…' : 'Approve',
+                    ),
                   ),
                 ),
               ],
@@ -309,12 +419,16 @@ class _ApprovalTile extends StatelessWidget {
   const _ApprovalTile({
     required this.approval,
     required this.timezone,
+    required this.index,
+    required this.pending,
     this.trailing,
     this.onTap,
   });
 
   final Approval approval;
   final String? timezone;
+  final int index;
+  final bool pending;
   final Widget? trailing;
   final VoidCallback? onTap;
 
@@ -324,47 +438,61 @@ class _ApprovalTile extends StatelessWidget {
     final muted = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
-    final (icon, color) = switch (approval.targetType) {
-      'LEAVE_REQUEST' => (Icons.beach_access, const Color(0xFF2563EB)),
-      'OVERTIME_REQUEST' => (Icons.more_time, const Color(0xFFEA580C)),
-      _ => (Icons.edit_calendar, const Color(0xFF0D9488)),
+    final duoIcon = switch (approval.targetType) {
+      'LEAVE_REQUEST' => KnectDuoIconName.treePalm,
+      'OVERTIME_REQUEST' => KnectDuoIconName.timer,
+      _ => KnectDuoIconName.filePenLine,
     };
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 12, 20),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
         child: Row(
           children: [
-            Icon(icon, color: color, size: 26),
-            const SizedBox(width: 26),
+            if (pending)
+              KnectDuoIcon(duoIcon, size: 34)
+            else
+              InitialsAvatar(
+                name: approval.requesterName,
+                radius: 20,
+                tint: KnectTint.byIndex(index),
+              ),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(approval.requesterName,
-                      style: theme.textTheme.titleSmall),
+                  Text(
+                    approval.requesterName,
+                    style: theme.textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 3),
                   Text(
                     [
                       approval.title ?? approval.typeLabel,
-                      if (approval.subtitle != null) approval.subtitle!
+                      if (approval.subtitle != null) approval.subtitle!,
                     ].join(' · '),
                     style: muted,
                   ),
                   const SizedBox(height: 2),
                   Text(
                     [
-                      '${approval.typeLabel} · ${Clock.date(Clock.toZone(approval.createdAt, timezone))}',
+                      '${approval.typeLabel} · ${Clock.shortDate(Clock.toZone(approval.createdAt, timezone))}',
                       if (approval.steps.length > 1)
-                        'Step ${approval.currentStep}/${approval.steps.length}',
+                        'Step ${approval.currentStep} of ${approval.steps.length}',
                     ].join(' · '),
                     style: muted,
                   ),
                 ],
               ),
             ),
+            const SizedBox(width: 8),
             trailing ??
-                Icon(Icons.chevron_right,
-                    color: theme.colorScheme.onSurfaceVariant),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 18,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
           ],
         ),
       ),

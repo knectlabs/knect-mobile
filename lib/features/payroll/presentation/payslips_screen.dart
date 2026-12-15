@@ -1,8 +1,12 @@
-import '../../../core/theme/knect_tokens.dart';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/theme/knect_tokens.dart';
 import '../../../core/time/format.dart';
+import '../../../shared/widgets/knect_sky_hero_card.dart';
+import '../../../shared/widgets/knect_surface.dart';
 import '../../../shared/widgets/navigation.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/payslips_cubit.dart';
@@ -10,8 +14,7 @@ import '../data/payslip_repository.dart';
 import 'payslip_detail_screen.dart';
 import 'payslip_format.dart';
 
-/// Read-only list of the employee's own payslips for finalized payroll periods
-/// (PRD §5.13). Tapping a row opens the payslip detail.
+/// Read-only list of the employee's own payslips (Screen 21) + THR slips.
 class PayslipsScreen extends StatelessWidget {
   const PayslipsScreen({super.key});
 
@@ -50,35 +53,49 @@ class _PayslipsViewState extends State<_PayslipsView> {
     final state = context.watch<PayslipsCubit>().state;
     final load = context.read<PayslipsCubit>().load;
     return Scaffold(
-      appBar: AppBar(title: const Text('Payslip')),
-      body: RefreshIndicator(
-        onRefresh: _refreshAll,
-        child: ListView(
-          padding: KnectSpacing.page,
-          children: [
-            AsyncView<List<PayslipSummary>>(
-              value: state,
-              onRetry: load,
-              loading:
-                  const SizedBox(height: 320, child: SkeletonList(count: 3)),
-              builder: (payslips) {
-                if (payslips.isEmpty) {
-                  return const EmptyView(
-                    icon: Icons.receipt_long,
-                    title: 'No payslips yet',
-                    message:
-                        'Payslips appear once HR finalizes a payroll period.',
-                  );
-                }
-                return _PayslipList(payslips: payslips);
-              },
-            ),
-            const SizedBox(height: 16),
-            _ThrSlipsSection(
-              repository: context.read<PayslipRepository>(),
-              reloadSignal: _thrReloadSignal,
-            ),
-          ],
+      body: KnectPageBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              const KnectTopBar(title: 'Payslips'),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: _refreshAll,
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(19, 4, 19, 28),
+                    children: [
+                      AsyncView<List<PayslipSummary>>(
+                        value: state,
+                        onRetry: load,
+                        loading: const SizedBox(
+                          height: 320,
+                          child: SkeletonList(count: 3),
+                        ),
+                        builder: (payslips) {
+                          if (payslips.isEmpty) {
+                            return const KnectCard(
+                              child: EmptyView(
+                                icon: Icons.receipt_long,
+                                title: 'No payslips yet',
+                                message:
+                                    'Payslips appear once HR finalizes a payroll period.',
+                              ),
+                            );
+                          }
+                          return _PayslipList(payslips: payslips);
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                      _ThrSlipsSection(
+                        repository: context.read<PayslipRepository>(),
+                        reloadSignal: _thrReloadSignal,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -93,56 +110,135 @@ class _PayslipList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Column(
-        children: [
-          for (final (index, payslip) in payslips.indexed) ...[
-            if (index > 0) const Divider(height: 1, indent: 16),
-            ListTile(
-              key: Key('payslip.item.${payslip.periodId}'),
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              title: Text(
-                payslip.periodName,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              subtitle: Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${Clock.shortDate(payslip.startDate)} – '
-                      '${Clock.date(payslip.endDate)}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Take home pay ${formatIdr(payslip.netSalary)}',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              isThreeLine: true,
-              onTap: () => pushPage(
-                context,
-                PayslipDetailScreen(
-                  periodId: payslip.periodId,
-                  periodName: payslip.periodName,
-                ),
+    final latest = payslips.first;
+    final previous = payslips.skip(1).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Featured latest payslip hero card matching Knect.html
+        KeyedSubtree(
+          key: Key('payslip.item.${latest.periodId}'),
+          child: KnectPayslipHeroCard(
+            onTap: () => pushPage(
+              context,
+              PayslipDetailScreen(
+                periodId: latest.periodId,
+                periodName: latest.periodName,
               ),
             ),
-          ],
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  latest.periodName,
+                  style: const TextStyle(
+                    fontFamily: KnectTypography.fontFamily,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 22),
+                const Text(
+                  'Take home pay',
+                  style: TextStyle(
+                    fontFamily: KnectTypography.fontFamily,
+                    fontSize: 12,
+                    color: Color(0xFFEEECFF),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  formatIdr(latest.netSalary),
+                  style: const TextStyle(
+                    fontFamily: KnectTypography.fontFamily,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -1.15,
+                    color: Colors.white,
+                    fontFeatures: [ui.FontFeature.tabularFigures()],
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${Clock.shortDate(latest.startDate)} – ${Clock.date(latest.endDate)}',
+                  style: const TextStyle(
+                    fontFamily: KnectTypography.fontFamily,
+                    fontSize: 12,
+                    color: Color(0xFFEEECFF),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (previous.isNotEmpty) ...[
+          const KnectSectionHeader(title: 'Previous months'),
+          KnectCard(
+            child: Column(
+              children: [
+                for (final (index, payslip) in previous.indexed) ...[
+                  if (index > 0) const Divider(indent: 16, endIndent: 16),
+                  InkWell(
+                    key: Key('payslip.item.${payslip.periodId}'),
+                    onTap: () => pushPage(
+                      context,
+                      PayslipDetailScreen(
+                        periodId: payslip.periodId,
+                        periodName: payslip.periodName,
+                      ),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 16,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  payslip.periodName,
+                                  style: theme.textTheme.titleSmall,
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  '${Clock.shortDate(payslip.startDate)} – ${Clock.date(payslip.endDate)}',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            formatIdr(payslip.netSalary),
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontFeatures: const [
+                                ui.FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 18,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ],
-      ),
+      ],
     );
   }
 }
@@ -195,26 +291,23 @@ class _ThrSlipsSectionState extends State<_ThrSlipsSection> {
           );
         }
         if (snapshot.hasError) {
-          return Card(
-            margin: EdgeInsets.zero,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Could not load THR slips.',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.error,
-                      ),
+          return KnectCard(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Could not load THR slips.',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.error,
                     ),
                   ),
-                  TextButton(
-                    onPressed: _reload,
-                    child: const Text('Retry'),
-                  ),
-                ],
-              ),
+                ),
+                TextButton(
+                  onPressed: _reload,
+                  child: const Text('Retry'),
+                ),
+              ],
             ),
           );
         }
@@ -223,34 +316,48 @@ class _ThrSlipsSectionState extends State<_ThrSlipsSection> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('THR', style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            Card(
-              margin: EdgeInsets.zero,
+            const KnectSectionHeader(title: 'Holiday allowance'),
+            KnectCard(
               child: Column(
                 children: [
                   for (final (index, thr) in slips.indexed) ...[
-                    if (index > 0) const Divider(height: 1, indent: 16),
-                    ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 8),
-                      title: Text(
-                        thr.name,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+                    if (index > 0) const Divider(indent: 16, endIndent: 16),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 15,
                       ),
-                      subtitle: Text(
-                        '${thr.holidayDate} · ${thr.prorationNumerator}/${thr.prorationDenominator} · '
-                        'Gross ${formatIdr(thr.grossThr)} · Tax ${formatIdr(thr.taxAmount)}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      trailing: Text(
-                        formatIdr(thr.netThr),
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          color: theme.colorScheme.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  thr.name,
+                                  style: theme.textTheme.titleSmall,
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  '${thr.holidayDate} · ${thr.prorationNumerator}/${thr.prorationDenominator} · '
+                                  'Gross ${formatIdr(thr.grossThr)} · Tax ${formatIdr(thr.taxAmount)}',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            formatIdr(thr.netThr),
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontFeatures: const [
+                                ui.FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],

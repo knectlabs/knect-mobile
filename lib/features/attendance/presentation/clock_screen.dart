@@ -5,17 +5,22 @@ import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/async/async_value.dart';
 import '../../../core/geo/distance.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_failure.dart';
+import '../../../core/routing/app_router.dart';
 import '../../../core/time/format.dart';
 import '../../../core/theme/knect_tokens.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/detail_list.dart';
+import '../../../shared/widgets/initials_avatar.dart';
 import '../../../shared/widgets/knect_bottom_sheet.dart';
 import '../../../shared/widgets/knect_dialog.dart';
+import '../../../shared/widgets/knect_duo_icon.dart';
+import '../../../shared/widgets/knect_surface.dart';
 import '../../../shared/widgets/navigation.dart';
 import '../../../shared/widgets/attendance_map.dart';
 import '../../auth/application/auth_cubit.dart';
@@ -31,23 +36,32 @@ part 'clock_selfie_screen.dart';
 part 'clock_liveness_screen.dart';
 part 'clock_result_screen.dart';
 
+bool _openingClock = false;
+
 /// Opens the clock flow after refreshing today's schedule so any updated
 /// office coordinates/geofence take effect immediately, and refreshes today's
-/// status when it completes.
+/// status when it completes. Guards against double-taps while loading so
+/// duplicate [ClockLocationScreen] routes are never stacked.
 Future<void> openClock(BuildContext context, ClockAction action) async {
-  final today = context.read<TodayCubit>();
-  if (!today.isClosed) {
-    await today.load();
+  if (_openingClock) return;
+  _openingClock = true;
+  try {
+    final today = context.read<TodayCubit>();
+    if (!today.isClosed) {
+      await today.load();
+    }
+    if (!context.mounted) return;
+    final schedule = today.state.valueOrPrevious?.schedule;
+    if (schedule == null) return;
+    await Navigator.of(context, rootNavigator: true).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ClockLocationScreen(action: action, schedule: schedule),
+      ),
+    );
+    if (!today.isClosed) await today.load();
+  } finally {
+    _openingClock = false;
   }
-  if (!context.mounted) return;
-  final schedule = today.state.valueOrPrevious?.schedule;
-  if (schedule == null) return;
-  await Navigator.of(context, rootNavigator: true).push<bool>(
-    MaterialPageRoute(
-      builder: (_) => ClockLocationScreen(action: action, schedule: schedule),
-    ),
-  );
-  if (!today.isClosed) await today.load();
 }
 
 String _verb(ClockAction action) =>

@@ -3,59 +3,61 @@ import 'package:flutter/material.dart';
 import '../brand/brand.dart';
 import 'knect_tokens.dart';
 
-/// Knect Material theme.
-///
-/// Style rules: flat surfaces separated by tone instead of outlines, soft
-/// filled inputs, one filled primary action per view, pill-shaped selection
-/// controls, and 24 dp-rounded dialogs and sheets.
+/// Knect Material theme matching Knect.html 100% visually in light mode
+/// while keeping accessible dark mode support.
 abstract final class AppTheme {
-  static const _lightSurface = Color(0xFFF6F7F9);
-  static const _darkSurface = Color(0xFF141619);
+  static const _lightSurface = KnectColors.background; // #F6F7FC
+  static const _darkSurface = Color(0xFF141620);
 
   static ThemeData get light => _build(
         ColorScheme.fromSeed(
-          seedColor: BrandColors.primaryViolet,
+          seedColor: KnectColors.primary,
           brightness: Brightness.light,
           surface: _lightSurface,
         ).copyWith(
-          // Approved primary preserves readable white action labels.
-          primary: const Color(0xFF5B50EB),
+          primary: KnectColors.primary, // #5545DB
           onPrimary: Colors.white,
-          primaryContainer: BrandColors.offWhite,
+          primaryContainer: KnectColors.lilacSurface, // #EEEBFF
           onPrimaryContainer: BrandColors.deepViolet,
-          secondaryContainer: BrandColors.offWhite,
+          secondaryContainer: KnectColors.lilacSurface,
           onSecondaryContainer: BrandColors.deepViolet,
-          onSurface: const Color(0xFF0A2540),
-          onSurfaceVariant: const Color(0xFF596471),
+          onSurface: KnectColors.textPrimary, // #171D39
+          onSurfaceVariant: KnectColors.textSecondary, // #626D84
           surfaceContainerLowest: Colors.white,
-          surfaceContainerLow: const Color(0xFFFAFBFC),
-          surfaceContainer: const Color(0xFFF1F3F5),
-          surfaceContainerHigh: const Color(0xFFEAEDF1),
-          surfaceContainerHighest: const Color(0xFFE1E5EA),
-          outlineVariant: const Color(0xFFDCE1E7),
+          surfaceContainerLow: const Color(0xFFFAFBFD),
+          surfaceContainer: KnectColors.background,
+          surfaceContainerHigh: KnectColors.tabsTrack, // #E6E8F3
+          surfaceContainerHighest: KnectColors.barTrack, // #E8E9F6
+          outlineVariant: KnectColors.border, // #EBEDF5
+          outline: KnectColors.fieldBorder, // #DEE1EF
+          error: KnectColors.danger,
+          errorContainer: KnectColors.dangerSurface,
         ),
       );
 
   static ThemeData get dark => _build(
         ColorScheme.fromSeed(
-          seedColor: BrandColors.primaryViolet,
+          seedColor: KnectColors.primary,
           brightness: Brightness.dark,
           surface: _darkSurface,
         ).copyWith(
-          primary: BrandColors.softLilac,
-          onPrimary: BrandColors.darkPurple,
-          primaryContainer: const Color(0xFF2A1F5C),
-          onSurface: const Color(0xFFEFF1F4),
-          onSurfaceVariant: const Color(0xFFADB5C1),
-          onPrimaryContainer: BrandColors.offWhite,
-          secondaryContainer: const Color(0xFF2A1F5C),
-          onSecondaryContainer: BrandColors.offWhite,
-          surfaceContainerLowest: const Color(0xFF1C1F24),
-          surfaceContainerLow: const Color(0xFF20242A),
-          surfaceContainer: const Color(0xFF272B32),
-          surfaceContainerHigh: const Color(0xFF30353D),
-          surfaceContainerHighest: const Color(0xFF3A404A),
-          outlineVariant: const Color(0xFF414852),
+          primary: const Color(0xFF8B7DFF),
+          onPrimary: const Color(0xFF191246),
+          primaryContainer: const Color(0xFF2B235A),
+          onSurface: const Color(0xFFF1F3FA),
+          onSurfaceVariant: const Color(0xFFA7B0C4),
+          onPrimaryContainer: KnectColors.lilacSurface,
+          secondaryContainer: const Color(0xFF2B235A),
+          onSecondaryContainer: KnectColors.lilacSurface,
+          surfaceContainerLowest: const Color(0xFF1C1F2B),
+          surfaceContainerLow: const Color(0xFF212533),
+          surfaceContainer: const Color(0xFF272B3B),
+          surfaceContainerHigh: const Color(0xFF30364A),
+          surfaceContainerHighest: const Color(0xFF3B4259),
+          outlineVariant: const Color(0xFF343B50),
+          outline: const Color(0xFF3F4760),
+          error: const Color(0xFFFF7A93),
+          errorContainer: const Color(0xFF4B1D2A),
         ),
       );
 
@@ -84,71 +86,104 @@ abstract final class AppTheme {
       splashFactory: InkSparkle.splashFactory,
       visualDensity: VisualDensity.standard,
       appBarTheme: AppBarTheme(
-        backgroundColor: colors.surface,
+        backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         foregroundColor: colors.onSurface,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: true,
         titleTextStyle: TextStyle(
-            fontFamily: font,
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: colors.onSurface),
+          fontFamily: font,
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.5,
+          color: colors.onSurface,
+        ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: colors.surfaceContainerLowest,
         hoverColor: Colors.transparent,
         contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        labelStyle: TextStyle(color: colors.onSurfaceVariant),
-        floatingLabelStyle:
-            WidgetStateTextStyle.resolveWith((states) => TextStyle(
-                color: states.contains(WidgetState.error)
-                    ? colors.error
-                    : states.contains(WidgetState.focused)
-                        ? colors.primary
-                        : colors.onSurfaceVariant)),
-        hintStyle: TextStyle(color: colors.onSurfaceVariant),
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+        labelStyle: TextStyle(
+          fontFamily: font,
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          color: colors.onSurfaceVariant,
+        ),
+        floatingLabelStyle: WidgetStateTextStyle.resolveWith(
+          (states) => TextStyle(
+            fontFamily: font,
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: states.contains(WidgetState.error)
+                ? colors.error
+                : states.contains(WidgetState.focused)
+                    ? colors.primary
+                    : colors.onSurfaceVariant,
+          ),
+        ),
+        hintStyle: TextStyle(
+          fontFamily: font,
+          fontSize: 14,
+          color: colors.onSurfaceVariant,
+        ),
         prefixIconColor: colors.onSurfaceVariant,
         suffixIconColor: colors.onSurfaceVariant,
-        border: border(colors.outlineVariant),
-        enabledBorder: border(colors.outlineVariant),
+        border: border(light ? KnectColors.fieldBorder : colors.outline),
+        enabledBorder: border(light ? KnectColors.fieldBorder : colors.outline),
         focusedBorder: border(colors.primary, 1.5),
         errorBorder: border(colors.error),
         focusedErrorBorder: border(colors.error, 1.5),
-        disabledBorder: border(colors.outlineVariant.withValues(alpha: 0.5)),
+        disabledBorder: border(
+          (light ? KnectColors.fieldBorder : colors.outline)
+              .withValues(alpha: 0.55),
+        ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(48, 52),
+          minimumSize: const Size(48, 50),
+          backgroundColor: colors.primary,
+          foregroundColor: colors.onPrimary,
           elevation: 0,
           textStyle: const TextStyle(
-              fontFamily: font, fontSize: 16, fontWeight: FontWeight.w600),
+            fontFamily: font,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
           shape: RoundedRectangleBorder(borderRadius: control),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size(48, 52),
-          foregroundColor: colors.onSurface,
-          side: BorderSide(color: colors.outlineVariant),
+          minimumSize: const Size(48, 50),
+          foregroundColor: colors.primary,
+          side: BorderSide(color: light ? KnectColors.border : colors.outline),
           backgroundColor: colors.surfaceContainerLowest,
           textStyle: const TextStyle(
-              fontFamily: font, fontSize: 15, fontWeight: FontWeight.w600),
+            fontFamily: font,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
           shape: RoundedRectangleBorder(borderRadius: control),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-          style: TextButton.styleFrom(
-        minimumSize: const Size(48, 48),
-        textStyle: const TextStyle(
-            fontFamily: font, fontSize: 15, fontWeight: FontWeight.w600),
-        shape: RoundedRectangleBorder(borderRadius: control),
-      )),
+        style: TextButton.styleFrom(
+          minimumSize: const Size(44, 44),
+          foregroundColor: colors.primary,
+          textStyle: const TextStyle(
+            fontFamily: font,
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+          ),
+          shape: RoundedRectangleBorder(borderRadius: control),
+        ),
+      ),
       iconButtonTheme: IconButtonThemeData(
-          style: IconButton.styleFrom(minimumSize: const Size(48, 48))),
+        style: IconButton.styleFrom(minimumSize: const Size(40, 40)),
+      ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: colors.primary,
         foregroundColor: colors.onPrimary,
@@ -157,26 +192,42 @@ abstract final class AppTheme {
         hoverElevation: 3,
         highlightElevation: 3,
         extendedTextStyle: const TextStyle(
-            fontFamily: font, fontSize: 15, fontWeight: FontWeight.w600),
+          fontFamily: font,
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+        ),
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(KnectRadius.card)),
+          borderRadius: BorderRadius.circular(KnectRadius.control),
+        ),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
-          minimumSize: const WidgetStatePropertyAll(Size(48, 44)),
+          minimumSize: const WidgetStatePropertyAll(Size(48, 42)),
           side: const WidgetStatePropertyAll(BorderSide.none),
-          shape: WidgetStatePropertyAll(RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(KnectRadius.pill))),
-          backgroundColor: WidgetStateProperty.resolveWith((states) =>
-              states.contains(WidgetState.selected)
-                  ? colors.primary
-                  : colors.surfaceContainerHigh),
-          foregroundColor: WidgetStateProperty.resolveWith((states) =>
-              states.contains(WidgetState.selected)
-                  ? colors.onPrimary
-                  : colors.onSurfaceVariant),
-          textStyle: const WidgetStatePropertyAll(TextStyle(
-              fontFamily: font, fontSize: 14, fontWeight: FontWeight.w600)),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(KnectRadius.tabItem),
+            ),
+          ),
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? colors.surfaceContainerLowest
+                : Colors.transparent,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? colors.primary
+                : (light
+                    ? KnectColors.tabsInactiveText
+                    : colors.onSurfaceVariant),
+          ),
+          textStyle: const WidgetStatePropertyAll(
+            TextStyle(
+              fontFamily: font,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ),
         selectedIcon: const SizedBox.shrink(),
       ),
@@ -189,8 +240,6 @@ abstract final class AppTheme {
         shadowColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(KnectRadius.card),
-          // Light mode separates cards from the tinted page by tone; dark
-          // mode needs a hairline because the tones sit closer together.
           side: light
               ? BorderSide.none
               : BorderSide(color: colors.outlineVariant),
@@ -202,8 +251,9 @@ abstract final class AppTheme {
         elevation: 0,
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(KnectRadius.sheet)),
-        titleTextStyle: textTheme.titleLarge,
+          borderRadius: BorderRadius.circular(KnectRadius.authCard),
+        ),
+        titleTextStyle: textTheme.headlineSmall,
         contentTextStyle:
             textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
       ),
@@ -211,60 +261,80 @@ abstract final class AppTheme {
         behavior: SnackBarBehavior.floating,
         elevation: 0,
         backgroundColor:
-            light ? BrandColors.ink : colors.surfaceContainerHighest,
+            light ? KnectColors.toastBg : colors.surfaceContainerHighest,
         contentTextStyle: TextStyle(
-            fontFamily: font,
-            fontSize: 14,
-            color: light ? Colors.white : colors.onSurface),
-        actionTextColor: light ? BrandColors.softLilac : colors.primary,
-        insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          fontFamily: font,
+          fontSize: 14,
+          color: light ? Colors.white : colors.onSurface,
+        ),
+        actionTextColor: light ? KnectColors.mintDot : colors.primary,
+        insetPadding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(KnectRadius.control)),
+          borderRadius: BorderRadius.circular(KnectRadius.field),
+        ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: colors.surfaceContainerLowest,
+        backgroundColor: light ? KnectColors.background : colors.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         modalElevation: 0,
         showDragHandle: true,
-        dragHandleColor: colors.outlineVariant,
+        dragHandleColor: light ? KnectColors.dragHandle : colors.outlineVariant,
         dragHandleSize: const Size(40, 4),
         shape: const RoundedRectangleBorder(
-            borderRadius:
-                BorderRadius.vertical(top: Radius.circular(KnectRadius.sheet))),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(KnectRadius.sheet),
+          ),
+        ),
       ),
       datePickerTheme: DatePickerThemeData(
         backgroundColor: colors.surfaceContainerLowest,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(KnectRadius.sheet)),
+          borderRadius: BorderRadius.circular(KnectRadius.sheet),
+        ),
       ),
       timePickerTheme: TimePickerThemeData(
         backgroundColor: colors.surfaceContainerLowest,
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(KnectRadius.sheet)),
+          borderRadius: BorderRadius.circular(KnectRadius.sheet),
+        ),
       ),
       chipTheme: ChipThemeData(
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(KnectRadius.pill)),
+          borderRadius: BorderRadius.circular(KnectRadius.pill),
+        ),
         side: BorderSide.none,
-        backgroundColor: colors.surfaceContainerHigh,
-        selectedColor: colors.primary,
-        secondarySelectedColor: colors.primary,
-        checkmarkColor: colors.onPrimary,
-        labelStyle:
-            TextStyle(fontFamily: font, color: colors.onSurface, fontSize: 13),
-        secondaryLabelStyle:
-            TextStyle(fontFamily: font, color: colors.onPrimary, fontSize: 13),
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        backgroundColor:
+            light ? KnectColors.slateBg : colors.surfaceContainerHigh,
+        selectedColor: light ? KnectColors.purpleBg : colors.primaryContainer,
+        secondarySelectedColor:
+            light ? KnectColors.purpleBg : colors.primaryContainer,
+        checkmarkColor: colors.primary,
+        labelStyle: TextStyle(
+          fontFamily: font,
+          color: light ? KnectColors.slateFg : colors.onSurface,
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+        ),
+        secondaryLabelStyle: TextStyle(
+          fontFamily: font,
+          color: colors.primary,
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       ),
       dividerTheme: DividerThemeData(
-          color: colors.outlineVariant, thickness: 1, space: 1),
+        color: colors.outlineVariant,
+        thickness: 1,
+        space: 1,
+      ),
       listTileTheme: ListTileThemeData(
-        minVerticalPadding: 12,
+        minVerticalPadding: 14,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16),
         iconColor: colors.onSurfaceVariant,
-        titleTextStyle: textTheme.bodyLarge,
+        titleTextStyle: textTheme.titleSmall?.copyWith(color: colors.onSurface),
         subtitleTextStyle:
             textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
       ),
@@ -275,37 +345,49 @@ abstract final class AppTheme {
         indicatorSize: TabBarIndicatorSize.label,
         dividerColor: colors.outlineVariant,
         labelStyle: const TextStyle(
-            fontFamily: font, fontSize: 14, fontWeight: FontWeight.w600),
+          fontFamily: font,
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+        ),
         unselectedLabelStyle: const TextStyle(
-            fontFamily: font, fontSize: 14, fontWeight: FontWeight.w500),
+          fontFamily: font,
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+        ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: colors.primary,
-        linearTrackColor: colors.surfaceContainerHigh,
+        linearTrackColor:
+            light ? KnectColors.barTrack : colors.surfaceContainerHigh,
         circularTrackColor: Colors.transparent,
       ),
       navigationBarTheme: NavigationBarThemeData(
-        height: 68,
+        height: 70,
         elevation: 0,
         backgroundColor: colors.surfaceContainerLowest,
         surfaceTintColor: Colors.transparent,
         indicatorColor: colors.primaryContainer,
         indicatorShape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(KnectRadius.pill)),
-        iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
-            size: 24,
+          borderRadius: BorderRadius.circular(KnectRadius.tabItem),
+        ),
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            size: 22,
             color: states.contains(WidgetState.selected)
                 ? colors.primary
-                : colors.onSurfaceVariant)),
-        labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+                : colors.onSurfaceVariant,
+          ),
+        ),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
             fontFamily: font,
-            fontSize: 12,
-            fontWeight: states.contains(WidgetState.selected)
-                ? FontWeight.w600
-                : FontWeight.w500,
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
             color: states.contains(WidgetState.selected)
                 ? colors.primary
-                : colors.onSurfaceVariant)),
+                : colors.onSurfaceVariant,
+          ),
+        ),
       ),
     );
   }

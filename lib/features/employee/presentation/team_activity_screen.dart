@@ -4,14 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/async/async_value.dart';
+import '../../../core/theme/knect_tokens.dart';
 import '../../../core/time/format.dart';
+import '../../../shared/widgets/initials_avatar.dart';
+import '../../../shared/widgets/knect_surface.dart';
 import '../../../shared/widgets/profile_photo_avatar.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../attendance/data/attendance_repository.dart';
 import '../../auth/application/auth_cubit.dart';
 import '../data/directory_repository.dart';
 
-/// Today's attendance of the manager's direct reports.
+/// Today's attendance of the manager's direct reports (Screen 36).
 class TeamActivityScreen extends StatelessWidget {
   const TeamActivityScreen({required this.reports, super.key});
 
@@ -30,43 +33,101 @@ class TeamActivityScreen extends StatelessWidget {
         builder: (context) {
           final cubit = context.watch<LoadCubit<List<AttendanceRecord>>>();
           return Scaffold(
-            appBar: AppBar(title: const Text('Team activity')),
-            body: RefreshIndicator(
-              onRefresh: cubit.load,
-              child: AsyncView(
-                value: cubit.state,
-                onRetry: cubit.load,
-                builder: (records) {
-                  if (reports.isEmpty) {
-                    return ListView(
-                      children: const [
-                        EmptyView(
-                          icon: Icons.groups_outlined,
-                          title: 'No direct reports',
-                          message:
-                              'Team attendance for your direct reports appears here.',
-                        ),
-                      ],
-                    );
-                  }
-                  final byEmployee = {for (final r in records) r.employeeId: r};
-                  return ListView(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-                        child: Text(
-                          Clock.date(today),
-                          style: Theme.of(context).textTheme.titleSmall,
+            body: KnectPageBackground(
+              child: SafeArea(
+                child: Column(
+                  children: [
+                    const KnectTopBar(title: 'Team activity'),
+                    Expanded(
+                      child: RefreshIndicator(
+                        onRefresh: cubit.load,
+                        child: AsyncView(
+                          value: cubit.state,
+                          onRetry: cubit.load,
+                          builder: (records) {
+                            if (reports.isEmpty) {
+                              return ListView(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 19,
+                                ),
+                                children: const [
+                                  KnectCard(
+                                    child: EmptyView(
+                                      icon: Icons.groups_outlined,
+                                      title: 'No direct reports',
+                                      message:
+                                          'Team attendance for your direct reports appears here.',
+                                    ),
+                                  ),
+                                ],
+                              );
+                            }
+                            final byEmployee = {
+                              for (final r in records) r.employeeId: r,
+                            };
+                            final clockedInCount = reports
+                                .where(
+                                  (p) =>
+                                      !p.onLeaveToday &&
+                                      byEmployee[p.id]?.clockInAt != null,
+                                )
+                                .length;
+                            final onLeaveCount =
+                                reports.where((p) => p.onLeaveToday).length;
+                            final notInCount = reports.length -
+                                clockedInCount -
+                                onLeaveCount;
+
+                            return ListView(
+                              padding: const EdgeInsets.fromLTRB(19, 0, 19, 28),
+                              children: [
+                                KnectSectionHeader(title: Clock.date(today)),
+                                KnectCard(
+                                  padding: const EdgeInsets.all(17),
+                                  margin: const EdgeInsets.only(bottom: 12),
+                                  child: Row(
+                                    children: [
+                                      _TeamStat(
+                                        value: '$clockedInCount',
+                                        label: 'Clocked in',
+                                      ),
+                                      _TeamStat(
+                                        value: '$onLeaveCount',
+                                        label: 'On leave',
+                                      ),
+                                      _TeamStat(
+                                        value: '$notInCount',
+                                        label: 'Not in',
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                KnectCard(
+                                  child: Column(
+                                    children: [
+                                      for (var i = 0; i < reports.length; i++) ...[
+                                        if (i > 0)
+                                          const Divider(
+                                            indent: 16,
+                                            endIndent: 16,
+                                          ),
+                                        _ReportTile(
+                                          person: reports[i],
+                                          record: byEmployee[reports[i].id],
+                                          index: i,
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
                         ),
                       ),
-                      for (final person in reports) ...[
-                        _ReportTile(
-                            person: person, record: byEmployee[person.id]),
-                        const Divider(height: 1, indent: 76),
-                      ],
-                    ],
-                  );
-                },
+                    ),
+                  ],
+                ),
               ),
             ),
           );
@@ -76,11 +137,47 @@ class TeamActivityScreen extends StatelessWidget {
   }
 }
 
+class _TeamStat extends StatelessWidget {
+  const _TeamStat({required this.value, required this.label});
+
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Expanded(
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontFeatures: const [ui.FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ReportTile extends StatelessWidget {
-  const _ReportTile({required this.person, required this.record});
+  const _ReportTile({
+    required this.person,
+    required this.record,
+    required this.index,
+  });
 
   final Colleague person;
   final AttendanceRecord? record;
+  final int index;
 
   @override
   Widget build(BuildContext context) {
@@ -98,21 +195,46 @@ class _ReportTile extends StatelessWidget {
                 : ('On time', StatusTone.success);
     String time(DateTime? value) =>
         value == null ? '--:--' : Clock.hm(value, record?.timezone);
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-      leading: ProfilePhotoAvatar(
-          name: person.fullName, photoUrl: person.profilePhotoUrl, radius: 20),
-      title: Text(person.fullName),
-      subtitle: Text(
-        record == null
-            ? person.subtitle
-            : 'In ${time(record.clockInAt)} · Out ${time(record.clockOutAt)}'
-                '${record.isSuspicious ? ' · Flagged' : ''}',
-        style: theme.textTheme.bodySmall?.copyWith(
-          fontFeatures: const [ui.FontFeature.tabularFigures()],
-        ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+      child: Row(
+        children: [
+          person.profilePhotoUrl != null && person.profilePhotoUrl!.isNotEmpty
+              ? ProfilePhotoAvatar(
+                  name: person.fullName,
+                  photoUrl: person.profilePhotoUrl,
+                  radius: 20,
+                )
+              : InitialsAvatar(
+                  name: person.fullName,
+                  radius: 20,
+                  tint: KnectTint.byIndex(index),
+                ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(person.fullName, style: theme.textTheme.titleSmall),
+                const SizedBox(height: 3),
+                Text(
+                  record == null
+                      ? person.subtitle
+                      : 'In ${time(record.clockInAt)}'
+                          '${record.clockOutAt == null ? '' : ' · Out ${time(record.clockOutAt)}'}'
+                          '${record.isSuspicious ? ' · Flagged' : ''}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontFeatures: const [ui.FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          StatusChip(label, tone: tone),
+        ],
       ),
-      trailing: StatusChip(label, tone: tone),
     );
   }
 }

@@ -9,9 +9,10 @@ import '../../../core/async/async_value.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/storage/device_identity.dart';
 import '../../../core/time/format.dart';
-import '../../../shared/widgets/knect_date_picker.dart';
-import '../../../core/theme/knect_tokens.dart';
 import '../../../shared/widgets/knect_bottom_sheet.dart';
+import '../../../shared/widgets/knect_date_picker.dart';
+import '../../../shared/widgets/knect_duo_icon.dart';
+import '../../../shared/widgets/knect_surface.dart';
 import '../../auth/application/auth_cubit.dart';
 import '../application/reimbursements_cubit.dart';
 import '../data/reimbursement_repository.dart';
@@ -153,140 +154,214 @@ class _ReimbursementFormScreenState extends State<ReimbursementFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final light = theme.brightness == Brightness.light;
     final today = Clock.today(_timezone(context));
     _date ??= today;
     return Scaffold(
-      appBar: AppBar(title: const Text('New claim')),
-      body: AbsorbPointer(
-        absorbing: _busy,
-        child: ListView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: KnectSpacing.page,
-          children: [
-            Card(
-                margin: EdgeInsets.zero,
-                child: Padding(
-                    padding: KnectSpacing.card,
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          DropdownButtonFormField<String>(
-                            key: const Key('reimbursement.category'),
-                            initialValue: _category,
-                            decoration: const InputDecoration(
-                              labelText: 'Category',
-                              prefixIcon: Icon(Icons.category_outlined),
-                            ),
-                            items: [
-                              for (final category in _categories)
-                                DropdownMenuItem(
-                                  value: category,
-                                  child: Text(
-                                      reimbursementCategoryLabel(category)),
-                                ),
-                            ],
-                            onChanged: (value) =>
-                                setState(() => _category = value),
+      body: KnectPageBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              const KnectTopBar(title: 'New claim'),
+              Expanded(
+                child: AbsorbPointer(
+                  absorbing: _busy,
+                  child: ListView(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: const EdgeInsets.fromLTRB(19, 4, 19, 28),
+                    children: [
+                      Text(
+                        'Category',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: colors.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      DropdownButtonFormField<String>(
+                        key: const Key('reimbursement.category'),
+                        initialValue: _category,
+                        decoration: const InputDecoration(
+                          hintText: 'Select category',
+                          prefixIcon: Padding(
+                            padding: EdgeInsets.all(12),
+                            child: KnectDuoIcon(KnectDuoIconName.car, size: 24),
                           ),
-                          const SizedBox(height: KnectSpacing.fieldGap),
-                          TextField(
-                            key: const Key('reimbursement.amount'),
-                            controller: _amount,
-                            keyboardType: const TextInputType.numberWithOptions(
-                                decimal: true),
-                            decoration: const InputDecoration(
-                              labelText: 'Amount',
-                              prefixIcon: Icon(Icons.payments_outlined),
-                              prefixText: 'Rp ',
+                          prefixIconConstraints:
+                              BoxConstraints(minWidth: 48, minHeight: 48),
+                        ),
+                        items: [
+                          for (final category in _categories)
+                            DropdownMenuItem(
+                              value: category,
+                              child:
+                                  Text(reimbursementCategoryLabel(category)),
+                            ),
+                        ],
+                        onChanged: (value) =>
+                            setState(() => _category = value),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Amount (Rp)',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: colors.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      TextField(
+                        key: const Key('reimbursement.amount'),
+                        controller: _amount,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: const InputDecoration(
+                          hintText: '0',
+                          prefixText: 'Rp ',
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Expense date',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: colors.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      InkWell(
+                        onTap: () async {
+                          final picked = await showKnectDatePicker(
+                            context,
+                            initial: _date!,
+                            first: today.subtract(const Duration(days: 365)),
+                            last: today,
+                          );
+                          if (picked != null) {
+                            setState(() => _date = picked);
+                          }
+                        },
+                        borderRadius: BorderRadius.circular(14),
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 52),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colors.surfaceContainerLowest,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: light
+                                  ? const Color(0xFFDEE1EF)
+                                  : colors.outline,
                             ),
                           ),
-                          const SizedBox(height: KnectSpacing.fieldGap),
-                          InkWell(
-                            onTap: () async {
-                              final picked = await showKnectDatePicker(
-                                context,
-                                initial: _date!,
-                                first:
-                                    today.subtract(const Duration(days: 365)),
-                                last: today,
-                              );
-                              if (picked != null) {
-                                setState(() => _date = picked);
-                              }
-                            },
-                            borderRadius: BorderRadius.circular(12),
-                            child: InputDecorator(
-                              decoration: const InputDecoration(
-                                labelText: 'Expense date',
-                                prefixIcon: Icon(Icons.event_outlined),
+                          child: Row(
+                            children: [
+                              const KnectDuoIcon(
+                                KnectDuoIconName.calendarDays,
+                                size: 24,
                               ),
-                              child: Text(Clock.date(_date!)),
-                            ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  Clock.date(_date!),
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: KnectSpacing.fieldGap),
-                          TextField(
-                            key: const Key('reimbursement.description'),
-                            textInputAction: TextInputAction.done,
-                            onSubmitted: (_) =>
-                                FocusScope.of(context).unfocus(),
-                            onTapOutside: (_) =>
-                                FocusScope.of(context).unfocus(),
-                            controller: _description,
-                            minLines: 3,
-                            maxLines: 6,
-                            maxLength: 1000,
-                            textCapitalization: TextCapitalization.sentences,
-                            decoration: const InputDecoration(
-                              labelText: 'Description',
-                              alignLabelWithHint: true,
-                            ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Description',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: colors.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      TextField(
+                        key: const Key('reimbursement.description'),
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => FocusScope.of(context).unfocus(),
+                        onTapOutside: (_) => FocusScope.of(context).unfocus(),
+                        controller: _description,
+                        minLines: 3,
+                        maxLines: 6,
+                        maxLength: 1000,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: const InputDecoration(
+                          hintText: 'Describe the expense',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Attachments · optional',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: colors.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      OutlinedButton.icon(
+                        key: const Key('reimbursement.receipt'),
+                        onPressed: _uploading ? null : _pickReceipt,
+                        icon: _uploading
+                            ? const SizedBox.square(
+                                dimension: 18,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : Icon(
+                                _receiptUrl == null
+                                    ? Icons.attach_file_rounded
+                                    : Icons.check_circle_outline,
+                                size: 19,
+                              ),
+                        label: Text(
+                          _uploading
+                              ? 'Uploading…'
+                              : _receiptUrl == null
+                                  ? 'Attach receipt (optional)'
+                                  : 'Receipt attached',
+                        ),
+                      ),
+                      if (_error != null) ...[
+                        const SizedBox(height: 16),
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: colors.errorContainer,
+                            borderRadius: BorderRadius.circular(14),
                           ),
-                          const SizedBox(height: 4),
-                          OutlinedButton.icon(
-                            key: const Key('reimbursement.receipt'),
-                            onPressed: _uploading ? null : _pickReceipt,
-                            icon: _uploading
-                                ? const SizedBox.square(
-                                    dimension: 18,
-                                    child: CircularProgressIndicator(
-                                        strokeWidth: 2),
-                                  )
-                                : Icon(_receiptUrl == null
-                                    ? Icons.attach_file
-                                    : Icons.check_circle_outline),
-                            label: Text(_uploading
-                                ? 'Uploading…'
-                                : _receiptUrl == null
-                                    ? 'Attach receipt (optional)'
-                                    : 'Receipt attached'),
+                          child: Text(
+                            _error!,
+                            style: TextStyle(color: colors.onErrorContainer),
                           ),
-                        ]))),
-            if (_error != null) ...[
-              const SizedBox(height: KnectSpacing.fieldGap),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: colors.errorContainer,
-                  borderRadius: BorderRadius.circular(12),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
-                child: Text(_error!,
-                    style: TextStyle(color: colors.onErrorContainer)),
+              ),
+              StickyBottomAction(
+                child: FilledButton(
+                  key: const Key('reimbursement.submit'),
+                  onPressed: _busy ? null : _submit,
+                  child: _busy
+                      ? const SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Submit claim'),
+                ),
               ),
             ],
-          ],
-        ),
-      ),
-      bottomNavigationBar: StickyBottomAction(
-        child: FilledButton(
-          key: const Key('reimbursement.submit'),
-          onPressed: _busy ? null : _submit,
-          child: _busy
-              ? const SizedBox.square(
-                  dimension: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Text('Submit claim'),
+          ),
         ),
       ),
     );

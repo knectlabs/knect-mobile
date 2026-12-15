@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// Editorial left-aligned page title used by top-level tabs, matching Home's
-/// Newsreader display hierarchy.
+import '../../core/theme/knect_tokens.dart';
+
+/// Top-level page title matching Knect.html `h1` (28px DM Sans bold, -1.15 tracking).
 class LargeTitle extends StatelessWidget {
   const LargeTitle(
     this.title, {
@@ -24,14 +25,14 @@ class LargeTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final displayStyle = theme.textTheme.headlineMedium?.copyWith(
-      fontFamily: 'Newsreader',
-      fontSize: 30,
-      fontWeight: FontWeight.w500,
-      letterSpacing: -0.4,
-      height: 1.15,
+      fontFamily: KnectTypography.fontFamily,
+      fontSize: 28,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -1.15,
+      height: 1.2,
     );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 18, 12, 14),
+      padding: const EdgeInsets.fromLTRB(19, 18, 19, 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [

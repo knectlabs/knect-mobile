@@ -8,9 +8,11 @@ import '../../../core/async/async_value.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/time/format.dart';
 import '../../../core/theme/knect_tokens.dart';
-import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/knect_bottom_sheet.dart';
 import '../../../shared/widgets/knect_date_picker.dart';
+import '../../../shared/widgets/knect_duo_icon.dart';
+import '../../../shared/widgets/knect_surface.dart';
+import '../../../shared/widgets/state_views.dart';
 import '../../auth/application/auth_cubit.dart';
 import '../application/requests_cubit.dart';
 import '../data/requests_repository.dart';
@@ -109,113 +111,206 @@ class _RequestFormState extends State<_RequestForm> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
-      body: AbsorbPointer(
-        absorbing: _busy,
-        child: ListView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: const EdgeInsets.fromLTRB(KnectSpacing.xl, KnectSpacing.xxl,
-              KnectSpacing.xl, KnectSpacing.xxl),
-          children: [
-            if (_error != null)
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: colors.errorContainer,
-                  borderRadius: BorderRadius.circular(12),
+      body: KnectPageBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              KnectTopBar(title: widget.title),
+              Expanded(
+                child: AbsorbPointer(
+                  absorbing: _busy,
+                  child: ListView(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: const EdgeInsets.fromLTRB(19, 4, 19, 28),
+                    children: [
+                      if (_error != null)
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 16),
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: colors.errorContainer,
+                            borderRadius:
+                                BorderRadius.circular(KnectRadius.field),
+                          ),
+                          child: Text(
+                            _error!,
+                            style: TextStyle(color: colors.onErrorContainer),
+                          ),
+                        ),
+                      for (final field in widget.fields) ...[
+                        field,
+                        const SizedBox(height: 16),
+                      ],
+                    ],
+                  ),
                 ),
-                child: Text(_error!,
-                    style: TextStyle(color: colors.onErrorContainer)),
               ),
-            if (_error != null) const SizedBox(height: KnectSpacing.xl),
-            Card(
-                margin: EdgeInsets.zero,
-                child: Padding(
-                    padding: KnectSpacing.card,
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final field in widget.fields) ...[
-                            field,
-                            const SizedBox(height: KnectSpacing.fieldGap)
-                          ],
-                        ]))),
-          ],
-        ),
-      ),
-      bottomNavigationBar: StickyBottomAction(
-        child: FilledButton(
-          key: const Key('request.submit'),
-          onPressed: _busy ? null : _send,
-          child: _busy
-              ? const SizedBox.square(
-                  dimension: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Text(widget.submitLabel),
+              StickyBottomAction(
+                child: FilledButton(
+                  key: const Key('request.submit'),
+                  onPressed: _busy ? null : _send,
+                  child: _busy
+                      ? const SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(widget.submitLabel),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// Read-only field that opens a picker.
+/// Read-only field that opens a picker, matching Knect.html `.field.line`.
 class _PickerField extends StatelessWidget {
   const _PickerField({
     required this.label,
     required this.value,
-    required this.icon,
+    required this.duoIcon,
     required this.onTap,
     this.onClear,
   });
 
   final String label;
   final String? value;
-  final IconData icon;
+  final KnectDuoIconName duoIcon;
   final VoidCallback onTap;
   final VoidCallback? onClear;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final light = theme.brightness == Brightness.light;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: InputDecorator(
-        decoration: InputDecoration(
-          labelText: label,
-          prefixIcon: Icon(icon),
-          suffixIcon: value != null && onClear != null
-              ? IconButton(onPressed: onClear, icon: const Icon(Icons.close))
-              : null,
-        ),
-        isEmpty: value == null,
-        child: value == null ? null : Text(value!),
+      borderRadius: BorderRadius.circular(KnectRadius.field),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: theme.textTheme.labelMedium?.copyWith(color: colors.onSurface),
+          ),
+          const SizedBox(height: 7),
+          Container(
+            constraints: const BoxConstraints(minHeight: 52),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: colors.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(KnectRadius.field),
+              border: Border.all(
+                color: light ? KnectColors.fieldBorder : colors.outline,
+              ),
+            ),
+            child: Row(
+              children: [
+                KnectDuoIcon(duoIcon, size: 22),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    value ?? 'Select',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight:
+                          value == null ? FontWeight.w500 : FontWeight.w600,
+                      color: value == null
+                          ? colors.onSurfaceVariant
+                          : colors.onSurface,
+                    ),
+                  ),
+                ),
+                if (value != null && onClear != null)
+                  GestureDetector(
+                    onTap: onClear,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 6),
+                      child: Icon(
+                        Icons.close_rounded,
+                        size: 18,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _ReasonField extends StatelessWidget {
+class _ReasonField extends StatefulWidget {
   const _ReasonField(this.controller);
 
   final TextEditingController controller;
 
   @override
-  Widget build(BuildContext context) => TextField(
-        key: const Key('request.reason'),
-        textInputAction: TextInputAction.done,
-        onSubmitted: (_) => FocusScope.of(context).unfocus(),
-        onTapOutside: (_) => FocusScope.of(context).unfocus(),
-        controller: controller,
-        minLines: 3,
-        maxLines: 6,
-        maxLength: 1000,
-        textCapitalization: TextCapitalization.sentences,
-        decoration: const InputDecoration(
-          labelText: 'Reason',
-          alignLabelWithHint: true,
+  State<_ReasonField> createState() => _ReasonFieldState();
+}
+
+class _ReasonFieldState extends State<_ReasonField> {
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_onChanged);
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_onChanged);
+    super.dispose();
+  }
+
+  void _onChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Reason',
+          style: theme.textTheme.labelMedium?.copyWith(color: colors.onSurface),
         ),
-      );
+        const SizedBox(height: 7),
+        TextField(
+          key: const Key('request.reason'),
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => FocusScope.of(context).unfocus(),
+          onTapOutside: (_) => FocusScope.of(context).unfocus(),
+          controller: widget.controller,
+          minLines: 3,
+          maxLines: 6,
+          maxLength: 1000,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(
+            hintText: 'Add details for your manager',
+            counterText: '',
+          ),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          '${widget.controller.text.length}/1000',
+          textAlign: TextAlign.right,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 /* Leave */
@@ -292,18 +387,41 @@ class _LeaveFormScreenState extends State<LeaveFormScreen> {
             ),
             fields: [
               switch (types) {
-                AsyncData(:final value) => DropdownButtonFormField<LeaveType>(
-                    key: const Key('leave.type'),
-                    initialValue: _type,
-                    decoration: const InputDecoration(
-                      labelText: 'Leave type',
-                      prefixIcon: Icon(Icons.category_outlined),
-                    ),
-                    items: [
-                      for (final type in value)
-                        DropdownMenuItem(value: type, child: Text(type.name)),
+                AsyncData(:final value) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Leave type',
+                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                              color: Theme.of(context).colorScheme.onSurface,
+                            ),
+                      ),
+                      const SizedBox(height: 7),
+                      DropdownButtonFormField<LeaveType>(
+                        key: const Key('leave.type'),
+                        initialValue: _type,
+                        decoration: const InputDecoration(
+                          hintText: 'Select leave type',
+                          prefixIcon: Padding(
+                            padding: EdgeInsets.all(12),
+                            child: KnectDuoIcon(
+                              KnectDuoIconName.treePalm,
+                              size: 24,
+                            ),
+                          ),
+                          prefixIconConstraints:
+                              BoxConstraints(minWidth: 48, minHeight: 48),
+                        ),
+                        items: [
+                          for (final type in value)
+                            DropdownMenuItem(
+                              value: type,
+                              child: Text(type.name),
+                            ),
+                        ],
+                        onChanged: (type) => setState(() => _type = type),
+                      ),
                     ],
-                    onChanged: (type) => setState(() => _type = type),
                   ),
                 AsyncError(:final failure) => ErrorView(
                     message: failureMessage(failure),
@@ -312,57 +430,80 @@ class _LeaveFormScreenState extends State<LeaveFormScreen> {
                 _ => const LinearProgressIndicator(),
               },
               if (_type != null)
-                Text(
-                  [
+                KnectInfoBanner(
+                  message: [
                     if (balance != null)
                       '${leaveDays(balance.available)} available'
                           '${balance.pending > 0 ? ' · ${leaveDays(balance.pending)} pending' : ''}',
                     if (_type!.minimumNoticeDays > 0)
-                      'Earliest start: ${Clock.date(today.add(Duration(days: _type!.minimumNoticeDays)))} (${_type!.minimumNoticeDays} days notice)',
+                      'Earliest start · ${Clock.date(today.add(Duration(days: _type!.minimumNoticeDays)))} (${_type!.minimumNoticeDays} days notice)',
                     if (!_type!.paid) 'Unpaid',
-                  ].join(' · '),
-                  style: Theme.of(context).textTheme.bodySmall,
+                  ].join('\n'),
                 ),
-              _PickerField(
-                label: 'Start date',
-                icon: Icons.event_outlined,
-                value: _start == null ? null : Clock.date(_start!),
-                onTap: () async {
-                  final picked = await showKnectDatePicker(
-                    context,
-                    initial: _start ?? today.add(const Duration(days: 1)),
-                    first: today.subtract(const Duration(days: 30)),
-                    last: today.add(const Duration(days: 365)),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final startPicker = _PickerField(
+                    label: 'Start date',
+                    duoIcon: KnectDuoIconName.calendarDays,
+                    value: _start == null ? null : Clock.date(_start!),
+                    onTap: () async {
+                      final picked = await showKnectDatePicker(
+                        context,
+                        initial: _start ?? today.add(const Duration(days: 1)),
+                        first: today.subtract(const Duration(days: 30)),
+                        last: today.add(const Duration(days: 365)),
+                      );
+                      if (picked != null) {
+                        setState(() {
+                          _start = picked;
+                          if (_end == null || _end!.isBefore(picked)) {
+                            _end = picked;
+                          }
+                        });
+                      }
+                    },
                   );
-                  if (picked != null) {
-                    setState(() {
-                      _start = picked;
-                      if (_end == null || _end!.isBefore(picked)) _end = picked;
-                    });
+                  final endPicker = _PickerField(
+                    label: 'End date',
+                    duoIcon: KnectDuoIconName.calendarDays,
+                    value: _end == null ? null : Clock.date(_end!),
+                    onTap: () async {
+                      final first =
+                          _start ?? today.subtract(const Duration(days: 30));
+                      final picked = await showKnectDatePicker(
+                        context,
+                        initial: _end ?? first,
+                        first: first,
+                        last: today.add(const Duration(days: 365)),
+                      );
+                      if (picked != null) setState(() => _end = picked);
+                    },
+                  );
+                  if (constraints.maxWidth < 280 ||
+                      MediaQuery.textScalerOf(context).scale(14) > 18) {
+                    return Column(
+                      children: [
+                        startPicker,
+                        const SizedBox(height: 12),
+                        endPicker,
+                      ],
+                    );
                   }
-                },
-              ),
-              _PickerField(
-                label: 'End date',
-                icon: Icons.event_outlined,
-                value: _end == null ? null : Clock.date(_end!),
-                onTap: () async {
-                  final first =
-                      _start ?? today.subtract(const Duration(days: 30));
-                  final picked = await showKnectDatePicker(
-                    context,
-                    initial: _end ?? first,
-                    first: first,
-                    last: today.add(const Duration(days: 365)),
+                  return Row(
+                    children: [
+                      Expanded(child: startPicker),
+                      const SizedBox(width: 10),
+                      Expanded(child: endPicker),
+                    ],
                   );
-                  if (picked != null) setState(() => _end = picked);
                 },
               ),
               _ReasonField(_reason),
               RequestAttachmentsField(
-                  draft: _attachments,
-                  kind: 'leave',
-                  requiredOverride: _type?.requiresProof ?? false),
+                draft: _attachments,
+                kind: 'leave',
+                requiredOverride: _type?.requiresProof ?? false,
+              ),
             ],
           );
         },
@@ -448,7 +589,7 @@ class _OvertimeFormScreenState extends State<OvertimeFormScreen> {
       fields: [
         _PickerField(
           label: 'Date',
-          icon: Icons.event_outlined,
+          duoIcon: KnectDuoIconName.calendarDays,
           value: Clock.date(_date!),
           onTap: () async {
             final picked = await showKnectDatePicker(
@@ -463,26 +604,31 @@ class _OvertimeFormScreenState extends State<OvertimeFormScreen> {
         LayoutBuilder(builder: (context, constraints) {
           final fields = [
             _PickerField(
-                label: 'Start',
-                icon: Icons.schedule_outlined,
-                value: _start == null ? null : _hhmm(_start!),
-                onTap: () => _pickTime(true)),
+              label: 'Start',
+              duoIcon: KnectDuoIconName.clock,
+              value: _start == null ? null : _hhmm(_start!),
+              onTap: () => _pickTime(true),
+            ),
             _PickerField(
-                label: 'End',
-                icon: Icons.schedule_outlined,
-                value: _end == null ? null : _hhmm(_end!),
-                onTap: () => _pickTime(false)),
+              label: 'End',
+              duoIcon: KnectDuoIconName.clock,
+              value: _end == null ? null : _hhmm(_end!),
+              onTap: () => _pickTime(false),
+            ),
           ];
-          if (constraints.maxWidth < 300 ||
+          if (constraints.maxWidth < 280 ||
               MediaQuery.textScalerOf(context).scale(14) > 17) {
             return Column(
-                children: [fields[0], const SizedBox(height: 12), fields[1]]);
+              children: [fields[0], const SizedBox(height: 12), fields[1]],
+            );
           }
-          return Row(children: [
-            Expanded(child: fields[0]),
-            const SizedBox(width: 12),
-            Expanded(child: fields[1])
-          ]);
+          return Row(
+            children: [
+              Expanded(child: fields[0]),
+              const SizedBox(width: 10),
+              Expanded(child: fields[1]),
+            ],
+          );
         }),
         if (minutes != null)
           Text(
@@ -576,7 +722,7 @@ class _CorrectionFormScreenState extends State<CorrectionFormScreen> {
       fields: [
         _PickerField(
           label: 'Date',
-          icon: Icons.event_outlined,
+          duoIcon: KnectDuoIconName.calendarDays,
           value: Clock.date(_date!),
           onTap: () async {
             final picked = await showKnectDatePicker(
@@ -588,19 +734,40 @@ class _CorrectionFormScreenState extends State<CorrectionFormScreen> {
             if (picked != null) setState(() => _date = picked);
           },
         ),
-        _PickerField(
-          label: 'Clock in (optional)',
-          icon: Icons.login_rounded,
-          value: _in == null ? null : _hhmm(_in!),
-          onTap: () => _pickTime(true),
-          onClear: () => setState(() => _in = null),
-        ),
-        _PickerField(
-          label: 'Clock out (optional)',
-          icon: Icons.logout_rounded,
-          value: _out == null ? null : _hhmm(_out!),
-          onTap: () => _pickTime(false),
-          onClear: () => setState(() => _out = null),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final clockInField = _PickerField(
+              label: 'Clock in · optional',
+              duoIcon: KnectDuoIconName.clock,
+              value: _in == null ? null : _hhmm(_in!),
+              onTap: () => _pickTime(true),
+              onClear: () => setState(() => _in = null),
+            );
+            final clockOutField = _PickerField(
+              label: 'Clock out · optional',
+              duoIcon: KnectDuoIconName.clock,
+              value: _out == null ? null : _hhmm(_out!),
+              onTap: () => _pickTime(false),
+              onClear: () => setState(() => _out = null),
+            );
+            if (constraints.maxWidth < 280 ||
+                MediaQuery.textScalerOf(context).scale(14) > 17) {
+              return Column(
+                children: [
+                  clockInField,
+                  const SizedBox(height: 12),
+                  clockOutField,
+                ],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: clockInField),
+                const SizedBox(width: 10),
+                Expanded(child: clockOutField),
+              ],
+            );
+          },
         ),
         _ReasonField(_reason),
         RequestAttachmentsField(draft: _attachments, kind: 'correction'),

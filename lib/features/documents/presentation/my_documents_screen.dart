@@ -7,10 +7,12 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../../core/async/async_value.dart';
 import '../../../core/network/api_client.dart';
-import '../../../core/theme/knect_tokens.dart';
+import '../../../shared/widgets/knect_duo_icon.dart';
+import '../../../shared/widgets/knect_surface.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../data/documents_repository.dart';
 
+/// Employee documents list (Screen 30).
 class MyDocumentsScreen extends StatefulWidget {
   const MyDocumentsScreen({super.key});
 
@@ -68,136 +70,144 @@ class _MyDocumentsScreenState extends State<MyDocumentsScreen> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('My documents')),
-      body: FutureBuilder<List<EmployeeDocumentSummary>>(
-        future: _future,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const SkeletonList();
-          }
-          if (snapshot.hasError) {
-            return ErrorView(
-              message: 'Could not load documents.',
-              onRetry: _reload,
-            );
-          }
-          final docs = snapshot.data ?? const <EmployeeDocumentSummary>[];
-          if (docs.isEmpty) {
-            return RefreshIndicator(
-              onRefresh: _reload,
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                children: const [
-                  EmptyView(
-                    icon: Icons.folder_open_outlined,
-                    title: 'No documents yet',
-                    message: 'Documents shared by HR will appear here.',
-                  ),
-                ],
-              ),
-            );
-          }
-          return RefreshIndicator(
-            onRefresh: _reload,
-            child: ListView.separated(
-              padding: KnectSpacing.page,
-              itemCount: docs.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                final doc = docs[index];
-                final opening = _openingId == doc.id;
-                return Card(
-                  margin: EdgeInsets.zero,
-                  child: InkWell(
-                    onTap: () => _open(doc),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
+      body: KnectPageBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              const KnectTopBar(title: 'My documents'),
+              Expanded(
+                child: FutureBuilder<List<EmployeeDocumentSummary>>(
+                  future: _future,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const SkeletonList();
+                    }
+                    if (snapshot.hasError) {
+                      return ErrorView(
+                        message: 'Could not load documents.',
+                        onRetry: _reload,
+                      );
+                    }
+                    final docs =
+                        snapshot.data ?? const <EmployeeDocumentSummary>[];
+                    if (docs.isEmpty) {
+                      return RefreshIndicator(
+                        onRefresh: _reload,
+                        child: ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.symmetric(horizontal: 19),
+                          children: const [
+                            KnectCard(
+                              child: EmptyView(
+                                icon: Icons.folder_open_outlined,
+                                title: 'No documents yet',
+                                message:
+                                    'Documents shared by HR will appear here.',
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+                    return RefreshIndicator(
+                      onRefresh: _reload,
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(19, 4, 19, 28),
                         children: [
-                          Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: colors.primaryContainer,
-                              borderRadius:
-                                  BorderRadius.circular(KnectRadius.control),
-                            ),
-                            child: Icon(
-                              Icons.description_outlined,
-                              size: 20,
-                              color: colors.primary,
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
+                          KnectCard(
                             child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        doc.title,
-                                        style: theme.textTheme.titleSmall
-                                            ?.copyWith(
-                                                fontWeight: FontWeight.w600),
-                                      ),
-                                    ),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 3,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: colors.primaryContainer,
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: Text(
-                                        'v${doc.version}',
-                                        style: theme.textTheme.labelSmall
-                                            ?.copyWith(color: colors.primary),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${doc.category} · ${doc.fileName}',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                      color: colors.onSurfaceVariant),
-                                ),
-                                if (doc.expiresAt != null) ...[
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'Expires: ${doc.expiresAt}',
-                                    style: theme.textTheme.labelSmall
-                                        ?.copyWith(color: colors.error),
+                                for (var i = 0; i < docs.length; i++) ...[
+                                  if (i > 0)
+                                    const Divider(indent: 16, endIndent: 16),
+                                  Builder(
+                                    builder: (context) {
+                                      final doc = docs[i];
+                                      final opening = _openingId == doc.id;
+                                      return InkWell(
+                                        onTap: () => _open(doc),
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 16,
+                                            vertical: 15,
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              const KnectDuoIcon(
+                                                KnectDuoIconName.fileText,
+                                                size: 34,
+                                              ),
+                                              const SizedBox(width: 12),
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                      doc.title,
+                                                      style: theme
+                                                          .textTheme.titleSmall,
+                                                    ),
+                                                    const SizedBox(height: 3),
+                                                    Text(
+                                                      '${doc.category} · v${doc.version}',
+                                                      style: theme
+                                                          .textTheme.bodySmall
+                                                          ?.copyWith(
+                                                        color: colors
+                                                            .onSurfaceVariant,
+                                                      ),
+                                                    ),
+                                                    if (doc.expiresAt !=
+                                                        null) ...[
+                                                      const SizedBox(height: 2),
+                                                      Text(
+                                                        'Expires ${doc.expiresAt}',
+                                                        style: theme
+                                                            .textTheme.bodySmall
+                                                            ?.copyWith(
+                                                          color: colors.error,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ],
+                                                ),
+                                              ),
+                                              const SizedBox(width: 10),
+                                              opening
+                                                  ? const SizedBox(
+                                                      width: 20,
+                                                      height: 20,
+                                                      child:
+                                                          CircularProgressIndicator(
+                                                        strokeWidth: 2,
+                                                      ),
+                                                    )
+                                                  : Icon(
+                                                      Icons.download_outlined,
+                                                      size: 20,
+                                                      color: colors
+                                                          .onSurfaceVariant,
+                                                    ),
+                                            ],
+                                          ),
+                                        ),
+                                      );
+                                    },
                                   ),
                                 ],
                               ],
                             ),
                           ),
-                          const SizedBox(width: 12),
-                          opening
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child:
-                                      CircularProgressIndicator(strokeWidth: 2),
-                                )
-                              : Icon(
-                                  Icons.download_outlined,
-                                  color: colors.primary,
-                                ),
                         ],
                       ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          );
-        },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

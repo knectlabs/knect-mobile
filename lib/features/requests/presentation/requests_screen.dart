@@ -8,11 +8,12 @@ import '../../../core/async/async_value.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/time/format.dart';
 import '../../../core/theme/knect_tokens.dart';
-import '../../../shared/widgets/brand_light.dart';
+import '../../../shared/widgets/knect_bottom_sheet.dart';
+import '../../../shared/widgets/knect_duo_icon.dart';
+import '../../../shared/widgets/knect_surface.dart';
 import '../../../shared/widgets/large_title.dart';
 import '../../../shared/widgets/navigation.dart';
 import '../../../shared/widgets/state_views.dart';
-import '../../../shared/widgets/knect_bottom_sheet.dart';
 import '../../approvals/presentation/approvals_screen.dart';
 import '../../auth/application/auth_cubit.dart';
 import '../application/requests_cubit.dart';
@@ -61,19 +62,41 @@ class _RequestsScreenState extends State<RequestsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       for (final item in const [
-                        (_Kind.leave, Icons.beach_access_outlined, 'Leave'),
-                        (_Kind.overtime, Icons.more_time_outlined, 'Overtime'),
+                        (_Kind.leave, KnectDuoIconName.treePalm, 'Leave'),
+                        (_Kind.overtime, KnectDuoIconName.timer, 'Overtime'),
                         (
                           _Kind.correction,
-                          Icons.edit_calendar_outlined,
+                          KnectDuoIconName.filePenLine,
                           'Attendance correction'
                         )
                       ])
-                        ListTile(
-                            leading: Icon(item.$2),
-                            title: Text(item.$3),
-                            trailing: const Icon(Icons.chevron_right),
-                            onTap: () => Navigator.pop(sheetContext, item.$1)),
+                        KnectCard(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          onTap: () => Navigator.pop(sheetContext, item.$1),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
+                          child: Row(
+                            children: [
+                              KnectDuoIcon(item.$2, size: 34),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  item.$3,
+                                  style: Theme.of(context).textTheme.titleSmall,
+                                ),
+                              ),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                size: 18,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
+                            ],
+                          ),
+                        ),
                     ]),
               ))),
     );
@@ -93,99 +116,142 @@ class _RequestsScreenState extends State<RequestsScreen> {
     final state = context.watch<RequestsCubit>().state;
     final role = context.select((AuthCubit cubit) => cubit.state.user?.role);
 
+    final actionLabel = switch (_kind) {
+      _Kind.leave => 'Request leave',
+      _Kind.overtime => 'Request overtime',
+      _Kind.correction => 'Correct attendance',
+    };
+
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        key: const Key('requests.new'),
-        tooltip: 'New request',
-        onPressed: _new,
-        icon: const Icon(Icons.add),
-        label: const Text('Request'),
-      ),
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const LargeTitle('Requests'),
-            Expanded(
-              child: RefreshIndicator(
-                onRefresh: context.read<RequestsCubit>().load,
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(
-                      KnectSpacing.xl, KnectSpacing.sm, KnectSpacing.xl, 96),
-                  children: [
-                    if (canApprove(role)) ...[
-                      Card(
-                        margin: EdgeInsets.zero,
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20)),
-                        clipBehavior: Clip.antiAlias,
-                        child: BrandLight(
-                          child: ListTile(
-                            contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 6),
-                            leading: Icon(Icons.fact_check_outlined,
-                                color: theme.colorScheme.primary),
-                            title: const Text('Approval inbox',
-                                style: TextStyle(fontWeight: FontWeight.w600)),
-                            subtitle: const Text('Requests from your team'),
-                            trailing: const Icon(Icons.chevron_right),
-                            onTap: () =>
-                                pushPage(context, const ApprovalsScreen()),
+      body: KnectPageBackground(
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const LargeTitle('Requests'),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: context.read<RequestsCubit>().load,
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(19, 4, 19, 28),
+                    children: [
+                      if (canApprove(role)) ...[
+                        KnectCard(
+                          onTap: () =>
+                              pushPage(context, const ApprovalsScreen()),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
+                          child: Row(
+                            children: [
+                              const KnectDuoIcon(
+                                KnectDuoIconName.clipboardList,
+                                size: 34,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Approval inbox',
+                                      style: theme.textTheme.titleSmall,
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      'Requests from your team',
+                                      style: theme.textTheme.bodySmall?.copyWith(
+                                        color:
+                                            theme.colorScheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                size: 18,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ],
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-            SegmentedButton<_Kind>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: _Kind.leave, label: Text('Leave')),
-                ButtonSegment(value: _Kind.overtime, label: Text('Overtime')),
-                ButtonSegment(
-                    value: _Kind.correction, label: Text('Correction')),
-              ],
-              selected: {_kind},
-              onSelectionChanged: (selection) =>
-                  setState(() => _kind = selection.first),
-            ),
-            const SizedBox(height: 16),
-            AsyncView(
-              value: state,
-              onRetry: context.read<RequestsCubit>().load,
-              loading:
-                  const SizedBox(height: 320, child: SkeletonList(count: 3)),
-              builder: (overview) => switch (_kind) {
-                _Kind.leave => Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (overview.balances.isNotEmpty) ...[
-                        Text('Leave balances',
-                            style: theme.textTheme.titleSmall),
-                        const SizedBox(height: 12),
-                        _Balances(balances: overview.balances),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 14),
                       ],
-                      _RequestList(
-                        requests: overview.leave,
-                        empty: 'No leave requests yet',
+                      KnectPillTabs(
+                        labels: const ['Leave', 'Overtime', 'Correction'],
+                        selectedIndex: _kind.index,
+                        onChanged: (idx) =>
+                            setState(() => _kind = _Kind.values[idx]),
+                      ),
+                      const SizedBox(height: 6),
+                      AsyncView(
+                        value: state,
+                        onRetry: context.read<RequestsCubit>().load,
+                        loading: const SizedBox(
+                          height: 320,
+                          child: SkeletonList(count: 3),
+                        ),
+                        builder: (overview) => switch (_kind) {
+                          _Kind.leave => Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (overview.balances.isNotEmpty) ...[
+                                  const KnectSectionHeader(
+                                    title: 'Leave balances',
+                                  ),
+                                  _Balances(balances: overview.balances),
+                                ],
+                                const KnectSectionHeader(
+                                  title: 'Request history',
+                                ),
+                                _RequestList(
+                                  requests: overview.leave,
+                                  empty: 'No leave requests yet',
+                                ),
+                              ],
+                            ),
+                          _Kind.overtime => Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const KnectSectionHeader(
+                                  title: 'Request history',
+                                ),
+                                _RequestList(
+                                  requests: overview.overtime,
+                                  empty: 'No overtime requests yet',
+                                ),
+                              ],
+                            ),
+                          _Kind.correction => Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const KnectSectionHeader(
+                                  title: 'Request history',
+                                ),
+                                _RequestList(
+                                  requests: overview.corrections,
+                                  empty: 'No corrections yet',
+                                ),
+                              ],
+                            ),
+                        },
                       ),
                     ],
                   ),
-                _Kind.overtime => _RequestList(
-                    requests: overview.overtime,
-                    empty: 'No overtime requests yet',
-                  ),
-                _Kind.correction => _RequestList(
-                    requests: overview.corrections,
-                    empty: 'No corrections yet',
-                  ),
-              },
-            ),
-          ],
-        ),
+                ),
               ),
-            ),
-          ],
+              StickyBottomAction(
+                child: FilledButton.icon(
+                  key: const Key('requests.new'),
+                  onPressed: _new,
+                  icon: const Icon(Icons.add_rounded, size: 20),
+                  label: Text(actionLabel),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -340,55 +406,100 @@ class _Balances extends StatelessWidget {
 
   final List<LeaveBalance> balances;
 
+  static const _tints = [
+    KnectTint.purple,
+    KnectTint.green,
+    KnectTint.blue,
+    KnectTint.amber,
+  ];
+
+  static KnectDuoIconName _iconFor(LeaveBalance b, int index) {
+    final lower = b.leaveTypeName.toLowerCase();
+    if (lower.contains('sick') || lower.contains('sakit')) {
+      return KnectDuoIconName.heartPulse;
+    }
+    if (lower.contains('annual') || lower.contains('tahunan')) {
+      return KnectDuoIconName.treePalm;
+    }
+    return index.isEven ? KnectDuoIconName.treePalm : KnectDuoIconName.calendarDays;
+  }
+
+  Widget _buildCard(BuildContext context, LeaveBalance balance, int index) {
+    final tint = _tints[index % _tints.length];
+    final light = Theme.of(context).brightness == Brightness.light;
+    final fg = light
+        ? tint.foreground
+        : Color.lerp(tint.foreground, Colors.white, 0.45)!;
+    return KnectCard(
+      tint: tint,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          KnectDuoIcon(_iconFor(balance, index), size: 30),
+          const SizedBox(height: 10),
+          Text(
+            balance.leaveTypeName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: KnectTypography.fontFamily,
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: fg,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            leaveDays(balance.available),
+            style: TextStyle(
+              fontFamily: KnectTypography.fontFamily,
+              fontSize: 21,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.65,
+              color: fg,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            balance.pending > 0
+                ? '${leaveDays(balance.pending)} pending'
+                : 'Available in ${balance.year}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: KnectTypography.fontFamily,
+              fontSize: 12,
+              color: fg.withValues(alpha: 0.85),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    if (balances.length == 2) {
+      return Row(
+        children: [
+          Expanded(child: _buildCard(context, balances[0], 0)),
+          const SizedBox(width: 10),
+          Expanded(child: _buildCard(context, balances[1], 1)),
+        ],
+      );
+    }
     return SizedBox(
-      height: 108 * MediaQuery.textScalerOf(context).scale(14) / 14,
+      height: 146 * MediaQuery.textScalerOf(context).scale(14) / 14,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: balances.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 12),
-        itemBuilder: (context, index) {
-          final balance = balances[index];
-          return Container(
-            width: 160,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primaryContainer,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  balance.leaveTypeName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: theme.colorScheme.onPrimaryContainer,
-                  ),
-                ),
-                Text(
-                  leaveDays(balance.available),
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: theme.colorScheme.onPrimaryContainer,
-                  ),
-                ),
-                Text(
-                  balance.pending > 0
-                      ? '${leaveDays(balance.pending)} pending'
-                      : 'available ${balance.year}',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onPrimaryContainer,
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
+        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        itemBuilder: (context, index) => SizedBox(
+          width: 168,
+          child: _buildCard(context, balances[index], index),
+        ),
       ),
     );
   }
@@ -402,28 +513,64 @@ class _RequestList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     if (requests.isEmpty) {
-      return EmptyView(
-        icon: Icons.inbox_outlined,
-        title: empty,
-        message: 'Requests you submit and their approval status show here.',
+      return KnectCard(
+        child: EmptyView(
+          icon: Icons.inbox_outlined,
+          title: empty,
+          message: 'Requests you submit and their approval status show here.',
+        ),
       );
     }
-    return Card(
-      margin: EdgeInsets.zero,
+    return KnectCard(
       child: Column(
         children: [
           for (final (index, request) in requests.indexed) ...[
-            if (index > 0) const Divider(height: 1, indent: 16),
-            ListTile(
-              title: Text(_title(context, request)),
-              subtitle: Text(
-                _subtitle(context, request),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              trailing: StatusChip.approval(request.status),
+            if (index > 0) const Divider(indent: 16, endIndent: 16),
+            InkWell(
               onTap: () => _showDetail(context, request),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 15,
+                ),
+                child: Row(
+                  children: [
+                    KnectDuoIcon(
+                      switch (request) {
+                        LeaveRequest() => KnectDuoIconName.treePalm,
+                        OvertimeRequest() => KnectDuoIconName.timer,
+                        CorrectionRequest() => KnectDuoIconName.filePenLine,
+                      },
+                      size: 34,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _title(context, request),
+                            style: theme.textTheme.titleSmall,
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            _subtitle(context, request),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    StatusChip.approval(request.status),
+                  ],
+                ),
+              ),
             ),
           ],
         ],

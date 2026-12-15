@@ -60,6 +60,12 @@ abstract final class Clock {
     return '${d.day} ${_months[d.month - 1]}';
   }
 
+  /// "5 Dec 2026" compact editorial date without weekday.
+  static String dayMonthYear(Object value) {
+    final d = value is DateTime ? value : DateTime.parse('$value');
+    return '${d.day} ${_months[d.month - 1]} ${d.year}';
+  }
+
   /// `YYYY-MM-DD` of a calendar date.
   static String iso(DateTime date) =>
       '${date.year}-${_two(date.month)}-${_two(date.day)}';

@@ -70,9 +70,9 @@ Payslip slip() => Payslip.fromJson({
 void main() {
   setUpAll(() async {
     if (Platform.environment['KNECT_CAPTURE_UI'] != '1') return;
-    final loader = FontLoader('Roboto')
+    final loader = FontLoader('DMSans')
       ..addFont(Future.value(ByteData.sublistView(
-          await File('assets/fonts/Roboto-Regular.ttf').readAsBytes())));
+          await File('assets/fonts/DMSans-Regular.ttf').readAsBytes())));
     await loader.load();
   });
   test('groups employer benefits separately and preserves a signed tax refund',

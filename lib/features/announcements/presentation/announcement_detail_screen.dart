@@ -14,6 +14,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/theme/knect_tokens.dart';
 import '../../../core/time/format.dart';
 import '../../../shared/widgets/initials_avatar.dart';
+import '../../../shared/widgets/knect_surface.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../auth/application/auth_cubit.dart';
 import '../data/announcements_repository.dart';
@@ -74,15 +75,26 @@ class _AnnouncementDetailScreenState extends State<AnnouncementDetailScreen> {
   Widget build(BuildContext context) {
     final announcement = _announcement;
     return Scaffold(
-      appBar: AppBar(title: const Text('Announcement')),
-      body: announcement != null
-          ? _AnnouncementBody(announcement: announcement)
-          : _loading
-              ? const Center(child: CircularProgressIndicator())
-              : ErrorView(
-                  message: _error ?? 'Something went wrong. Try again.',
-                  onRetry: _load,
-                ),
+      body: KnectPageBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              const KnectTopBar(title: 'Announcement'),
+              Expanded(
+                child: announcement != null
+                    ? _AnnouncementBody(announcement: announcement)
+                    : _loading
+                        ? const Center(child: CircularProgressIndicator())
+                        : ErrorView(
+                            message:
+                                _error ?? 'Something went wrong. Try again.',
+                            onRetry: _load,
+                          ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -151,37 +163,44 @@ class _AnnouncementBodyState extends State<_AnnouncementBody> {
     final h2Size = (theme.textTheme.titleLarge?.fontSize ?? 20).round();
     final h3Size = (theme.textTheme.titleMedium?.fontSize ?? 16).round();
 
+    final kickerText =
+        '${announcementCategoryLabel(announcement.category).toUpperCase()} · '
+        '${Clock.dayMonthYear(Clock.toZone(announcement.displayDate, tz)).toUpperCase()}';
+
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+      padding: const EdgeInsets.fromLTRB(19, 8, 19, 32),
       children: [
         Wrap(
           spacing: 8,
-          runSpacing: 8,
+          runSpacing: 6,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Chip(
-              avatar: const Icon(
-                Icons.campaign_outlined,
-                size: 18,
-                color: KnectColors.strongPrimary,
+            Text(
+              kickerText,
+              key: const Key('announcement.detail.kicker'),
+              style: TextStyle(
+                fontFamily: KnectTypography.fontFamily,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.1,
+                height: 1.3,
+                color: colors.primary,
               ),
-              label: Text(announcementCategoryLabel(announcement.category)),
             ),
             if (announcement.status != 'PUBLISHED')
               const StatusChip('Draft'),
           ],
         ),
-        const SizedBox(height: KnectSpacing.md),
+        const SizedBox(height: 8),
         Text(
           announcement.title,
-          style: theme.textTheme.headlineSmall
-              ?.copyWith(fontWeight: FontWeight.w700, height: 1.25),
+          style: theme.textTheme.headlineMedium,
         ),
         const SizedBox(height: 14),
         Row(
           children: [
-            InitialsAvatar(name: author ?? 'Announcement', radius: 18),
-            const SizedBox(width: 10),
+            InitialsAvatar(name: author ?? 'Announcement', radius: 20),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -189,8 +208,7 @@ class _AnnouncementBodyState extends State<_AnnouncementBody> {
                   if (author != null && author.isNotEmpty)
                     Text(
                       author,
-                      style: theme.textTheme.titleSmall
-                          ?.copyWith(fontWeight: FontWeight.w600),
+                      style: theme.textTheme.titleSmall,
                     ),
                   Wrap(
                     spacing: 6,
@@ -198,14 +216,16 @@ class _AnnouncementBodyState extends State<_AnnouncementBody> {
                     children: [
                       Text(
                         Clock.date(Clock.toZone(announcement.displayDate, tz)),
-                        style: theme.textTheme.bodySmall
-                            ?.copyWith(color: colors.onSurfaceVariant),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
                       ),
                       if (announcement.editedAt != null) ...[
                         Text(
                           '·',
-                          style: theme.textTheme.bodySmall
-                              ?.copyWith(color: colors.onSurfaceVariant),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
                         ),
                         Text(
                           'Edited',
@@ -222,56 +242,57 @@ class _AnnouncementBodyState extends State<_AnnouncementBody> {
             ),
           ],
         ),
-        const SizedBox(height: 20),
-        const Divider(),
-        const SizedBox(height: 20),
-        HtmlWidget(
-          announcement.body,
-          textStyle: theme.textTheme.bodyLarge?.copyWith(height: 1.7),
-          customStylesBuilder: (element) {
-            return switch (element.localName) {
-              'p' => {'margin': '0 0 12px 0'},
-              'h2' => {
-                  'font-size': '${h2Size}px',
-                  'font-weight': '700',
-                  'margin': '16px 0 8px 0',
-                },
-              'h3' => {
-                  'font-size': '${h3Size}px',
-                  'font-weight': '600',
-                  'margin': '12px 0 6px 0',
-                },
-              'ul' || 'ol' => {
-                  'margin': '8px 0 12px 0',
-                  'padding-left': '20px',
-                },
-              'li' => {'margin': '4px 0'},
-              'blockquote' => {
-                  'border-left': '3px solid $primaryHex',
-                  'padding-left': '12px',
-                  'margin': '12px 0',
-                  'color': mutedHex,
-                },
-              'a' => {
-                  'color': primaryHex,
-                  'text-decoration': 'underline',
-                },
-              _ => null,
-            };
-          },
-          customWidgetBuilder: (element) {
-            if (element.localName == 'img') {
-              return _AnnouncementInlineImage(
-                src: element.attributes['src'] ?? '',
-                alt: element.attributes['alt'],
-              );
-            }
-            return null;
-          },
-          onTapUrl: (url) async {
-            await _launchExternalUrl(url);
-            return true;
-          },
+        const SizedBox(height: 16),
+        KnectCard(
+          padding: const EdgeInsets.all(17),
+          child: HtmlWidget(
+            announcement.body,
+            textStyle: theme.textTheme.bodyMedium?.copyWith(height: 1.65),
+            customStylesBuilder: (element) {
+              return switch (element.localName) {
+                'p' => {'margin': '0 0 12px 0'},
+                'h2' => {
+                    'font-size': '${h2Size}px',
+                    'font-weight': '700',
+                    'margin': '14px 0 8px 0',
+                  },
+                'h3' => {
+                    'font-size': '${h3Size}px',
+                    'font-weight': '700',
+                    'margin': '12px 0 6px 0',
+                  },
+                'ul' || 'ol' => {
+                    'margin': '8px 0 12px 0',
+                    'padding-left': '20px',
+                  },
+                'li' => {'margin': '4px 0'},
+                'blockquote' => {
+                    'border-left': '3px solid $primaryHex',
+                    'padding-left': '12px',
+                    'margin': '12px 0',
+                    'color': mutedHex,
+                  },
+                'a' => {
+                    'color': primaryHex,
+                    'text-decoration': 'underline',
+                  },
+                _ => null,
+              };
+            },
+            customWidgetBuilder: (element) {
+              if (element.localName == 'img') {
+                return _AnnouncementInlineImage(
+                  src: element.attributes['src'] ?? '',
+                  alt: element.attributes['alt'],
+                );
+              }
+              return null;
+            },
+            onTapUrl: (url) async {
+              await _launchExternalUrl(url);
+              return true;
+            },
+          ),
         ),
         if (announcement.attachments.isNotEmpty) ...[
           const SizedBox(height: 24),

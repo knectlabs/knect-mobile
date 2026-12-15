@@ -23,6 +23,7 @@ import 'package:knect_mobile/features/auth/application/auth_cubit.dart';
 import 'package:knect_mobile/features/employee/data/employee_repository.dart';
 import 'package:knect_mobile/features/notifications/data/notifications_repository.dart';
 import 'package:knect_mobile/features/notifications/presentation/notifications_screen.dart';
+import 'package:knect_mobile/shared/widgets/knect_duo_icon.dart';
 import 'package:knect_mobile/features/shell/signed_in_scope.dart';
 
 import 'support/fake_auth_repository.dart';
@@ -417,7 +418,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Policy'), findsOneWidget);
+    expect(find.textContaining('POLICY · '), findsOneWidget);
     expect(find.text('Updated Policy'), findsOneWidget);
     expect(find.text('Edited'), findsOneWidget);
     expect(find.byType(HtmlWidget), findsOneWidget);
@@ -516,14 +517,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byIcon(Icons.campaign_outlined), findsOneWidget);
+    expect(find.byType(KnectDuoIcon), findsOneWidget);
     await tester.tap(find.text('New announcement: Year-End Party'));
     await tester.pumpAndSettle();
 
     expect(markedRead, isTrue);
     expect(find.byType(AnnouncementDetailScreen), findsOneWidget);
     expect(find.text('Year-End Party'), findsOneWidget);
-    expect(find.text('Event'), findsOneWidget);
+    expect(find.text('EVENT · 1 DEC 2026'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.runAsync(() async {

@@ -3,29 +3,27 @@ import 'package:flutter/painting.dart';
 /// Customer-facing Knect brand.
 abstract final class Brand {
   static const name = 'Knect';
-
-  static const iconAsset = 'assets/brand/knect_icon.png';
-  static const wordmarkAsset = 'assets/brand/knect_wordmark.png';
 }
 
-/// Knect palette, taken from the app icon and wordmark.
+/// Knect palette aligned with Knect.html design system.
 abstract final class BrandColors {
-  static const primaryViolet = Color(0xFF7D5CF5);
-  static const secondaryViolet = Color(0xFF583CCD);
-  static const deepViolet = Color(0xFF3C249A);
+  static const primaryViolet = Color(0xFF5545DB);
+  static const secondaryViolet = Color(0xFF5343D8);
+  static const deepViolet = Color(0xFF31239E);
   static const darkPurple = Color(0xFF1E1150);
   static const darkestPurple = Color(0xFF130A35);
 
-  static const ink = Color(0xFF19152B);
-  static const softLilac = Color(0xFFAB9AFA);
-  static const lightLilac = Color(0xFFD8CEFC);
-  static const offWhite = Color(0xFFEFE8FC);
+  static const ink = Color(0xFF171D39);
+  static const softLilac = Color(0xFF7C6DF7);
+  static const lightLilac = Color(0xFFDFDCFF);
+  static const offWhite = Color(0xFFEEEBFF);
+  static const mintAccent = Color(0xFF79FFC5);
 
-  /// Brand surfaces (sign-in band, splash) use the icon's background gradient.
+  /// Full-bleed splash gradient from Knect.html (.splash-v2).
   static const brandGradient = LinearGradient(
-    begin: Alignment.bottomLeft,
-    end: Alignment.topRight,
-    colors: [darkestPurple, darkPurple, deepViolet],
-    stops: [0, 0.55, 1],
+    begin: Alignment(-0.4, -1.0),
+    end: Alignment(0.55, 1.0),
+    colors: [Color(0xFF31239E), Color(0xFF5343D8), Color(0xFF7C6DF7)],
+    stops: [0.0, 0.52, 1.0],
   );
 }

@@ -1,20 +1,23 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/knect_tokens.dart';
-import 'knect_feature_icon.dart';
+import 'knect_duo_icon.dart';
+import 'knect_surface.dart';
 
-/// Row inside a [MenuGroup]: tinted icon, label, optional subtitle, chevron.
+/// Row inside a [MenuGroup]: exact duotone SVG icon (no colored background box),
+/// bold title, optional muted subtitle, clean chevron.
 class MenuTile extends StatelessWidget {
-  const MenuTile(
-      {required this.icon,
-      required this.label,
-      required this.onTap,
-      this.subtitle,
-      this.trailing,
-      this.showChevron = true,
-      this.destructive = false,
-      super.key});
-  final IconData icon;
+  const MenuTile({
+    required this.duoIcon,
+    required this.label,
+    required this.onTap,
+    this.subtitle,
+    this.trailing,
+    this.showChevron = true,
+    this.destructive = false,
+    super.key,
+  });
+
+  final KnectDuoIconName duoIcon;
   final String label;
   final String? subtitle;
   final Widget? trailing;
@@ -26,37 +29,65 @@ class MenuTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final tint = destructive ? colors.error : colors.primary;
-    return ListTile(
-      minTileHeight: 60,
-      leading: Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-              color: destructive
-                  ? colors.errorContainer.withValues(alpha: .6)
-                  : colors.primaryContainer,
-              borderRadius: BorderRadius.circular(KnectRadius.control)),
-          child: destructive
-              ? Icon(icon, size: 20, color: tint)
-              : KnectFeatureIcon(icon: icon, size: 22, color: tint)),
-      title: Text(label,
-          style: TextStyle(
-              color: destructive ? colors.error : colors.onSurface,
-              fontWeight: FontWeight.w500)),
-      subtitle: subtitle == null ? null : Text(subtitle!),
-      trailing: trailing ??
-          (showChevron && !destructive
-              ? Icon(Icons.chevron_right, color: colors.onSurfaceVariant)
-              : null),
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return InkWell(
       onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 36,
+              height: 36,
+              child: Center(child: KnectDuoIcon(duoIcon, size: 34)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    label,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: destructive ? colors.error : colors.onSurface,
+                    ),
+                  ),
+                  if (subtitle != null && subtitle!.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle!,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (trailing != null) ...[
+              const SizedBox(width: 10),
+              trailing!,
+            ] else if (showChevron) ...[
+              const SizedBox(width: 8),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 18,
+                color: colors.onSurfaceVariant,
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
 
-/// Groups [MenuTile]s on one rounded surface with inset dividers and an
-/// optional section label above it.
+/// Groups [MenuTile]s on one white rounded card (radius 21px + soft shadow)
+/// with 1px `#ebedf5` dividers and an optional section title above it.
 class MenuGroup extends StatelessWidget {
   const MenuGroup({required this.children, this.title, super.key});
   final String? title;
@@ -70,18 +101,21 @@ class MenuGroup extends StatelessWidget {
       children: [
         if (title != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
-            child: Text(title!,
-                style: theme.textTheme.labelMedium
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            padding: const EdgeInsets.only(top: 6, bottom: 11),
+            child: Text(
+              title!,
+              style: theme.textTheme.titleMedium,
+            ),
           ),
-        Card(
-          child: Column(children: [
-            for (var i = 0; i < children.length; i++) ...[
-              if (i > 0) const Divider(indent: 72),
-              children[i],
+        KnectCard(
+          child: Column(
+            children: [
+              for (var i = 0; i < children.length; i++) ...[
+                if (i > 0) const Divider(indent: 16, endIndent: 16),
+                children[i],
+              ],
             ],
-          ]),
+          ),
         ),
       ],
     );

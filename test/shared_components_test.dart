@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knect_mobile/core/theme/app_theme.dart';
 import 'package:knect_mobile/shared/widgets/knect_bottom_sheet.dart';
+import 'package:knect_mobile/shared/widgets/knect_duo_icon.dart';
 import 'package:knect_mobile/shared/widgets/menu_tile.dart';
 import 'package:knect_mobile/shared/widgets/skeleton_box.dart';
 import 'package:knect_mobile/shared/widgets/state_views.dart';
@@ -24,7 +25,7 @@ void main() {
                 body: Builder(
                     builder: (context) => ListView(children: [
                           MenuTile(
-                              icon: Icons.history_outlined,
+                              duoIcon: KnectDuoIconName.history,
                               label: 'Attendance log',
                               onTap: () => taps++),
                           Wrap(spacing: 8, children: [

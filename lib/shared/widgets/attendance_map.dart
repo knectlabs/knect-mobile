@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../../core/brand/brand.dart';
+import '../../core/theme/knect_tokens.dart';
 
 /// A geographic point used by [AttendanceMap].
 @immutable
@@ -215,7 +216,7 @@ Future<BitmapDescriptor> _initialsMarker(String initials, double ratio) async {
         color: Colors.white,
         fontSize: 15 * ratio,
         fontWeight: FontWeight.w700,
-        fontFamily: 'Roboto',
+        fontFamily: KnectTypography.fontFamily,
       ),
     ),
     textDirection: TextDirection.ltr,

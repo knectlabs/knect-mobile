@@ -8,6 +8,8 @@ import '../../../core/async/async_value.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/time/format.dart';
 import '../../../shared/widgets/knect_bottom_sheet.dart';
+import '../../../shared/widgets/knect_duo_icon.dart';
+import '../../../shared/widgets/knect_surface.dart';
 import '../../../shared/widgets/navigation.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../auth/application/auth_cubit.dart';
@@ -63,41 +65,67 @@ class _ReimbursementsView extends StatelessWidget {
     final state = context.watch<ReimbursementsCubit>().state;
     final load = context.read<ReimbursementsCubit>().load;
     return Scaffold(
-      appBar: AppBar(title: const Text('Reimbursement')),
-      floatingActionButton: FloatingActionButton.extended(
-        key: const Key('reimbursement.new'),
-        onPressed: () => _new(context),
-        icon: const Icon(Icons.add),
-        label: const Text('New claim'),
-      ),
-      body: RefreshIndicator(
-        onRefresh: load,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 96),
-          children: [
-            AsyncView<List<ReimbursementClaim>>(
-              value: state,
-              onRetry: load,
-              loading:
-                  const SizedBox(height: 320, child: SkeletonList(count: 3)),
-              builder: (claims) {
-                if (claims.isEmpty) {
-                  return const EmptyView(
-                    icon: Icons.receipt_long_outlined,
-                    title: 'No claims yet',
-                    message:
-                        'Submit an expense claim and track its approval here.',
-                  );
-                }
-                return _ClaimList(claims: claims);
-              },
-            ),
-          ],
+      body: KnectPageBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              const KnectTopBar(title: 'Reimbursements'),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: load,
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(19, 4, 19, 28),
+                    children: [
+                      const KnectSectionHeader(title: 'Claim history'),
+                      AsyncView<List<ReimbursementClaim>>(
+                        value: state,
+                        onRetry: load,
+                        loading: const SizedBox(
+                          height: 320,
+                          child: SkeletonList(count: 3),
+                        ),
+                        builder: (claims) {
+                          if (claims.isEmpty) {
+                            return const KnectCard(
+                              child: EmptyView(
+                                icon: Icons.receipt_long_outlined,
+                                title: 'No claims yet',
+                                message:
+                                    'Submit an expense claim and track its approval here.',
+                              ),
+                            );
+                          }
+                          return _ClaimList(claims: claims);
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              StickyBottomAction(
+                child: FilledButton.icon(
+                  key: const Key('reimbursement.new'),
+                  onPressed: () => _new(context),
+                  icon: const Icon(Icons.add_rounded, size: 20),
+                  label: const Text('New claim'),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
+
+KnectDuoIconName _categoryDuoIcon(String category) => switch (category) {
+      'TRANSPORT' || 'TRAVEL' => KnectDuoIconName.car,
+      'MEALS' => KnectDuoIconName.utensils,
+      'MEDICAL' => KnectDuoIconName.heartPulse,
+      'OFFICE_SUPPLIES' => KnectDuoIconName.packageBox,
+      'ACCOMMODATION' => KnectDuoIconName.building,
+      _ => KnectDuoIconName.receiptText,
+    };
 
 class _ClaimList extends StatelessWidget {
   const _ClaimList({required this.claims});
@@ -107,29 +135,46 @@ class _ClaimList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      margin: EdgeInsets.zero,
+    return KnectCard(
       child: Column(
         children: [
           for (final (index, claim) in claims.indexed) ...[
-            if (index > 0) const Divider(height: 1, indent: 16),
-            ListTile(
+            if (index > 0) const Divider(indent: 16, endIndent: 16),
+            InkWell(
               key: Key('reimbursement.item.${claim.id}'),
-              title: Text(
-                reimbursementCategoryLabel(claim.category),
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              subtitle: Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  '${_amount(claim)} · ${Clock.date(claim.expenseDate)}',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+              onTap: () => _showDetail(context, claim),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 15,
+                ),
+                child: Row(
+                  children: [
+                    KnectDuoIcon(_categoryDuoIcon(claim.category), size: 34),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            reimbursementCategoryLabel(claim.category),
+                            style: theme.textTheme.titleSmall,
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            '${_amount(claim)} · ${Clock.shortDate(claim.expenseDate)}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    StatusChip.approval(claim.status),
+                  ],
                 ),
               ),
-              trailing: StatusChip.approval(claim.status),
-              onTap: () => _showDetail(context, claim),
             ),
           ],
         ],

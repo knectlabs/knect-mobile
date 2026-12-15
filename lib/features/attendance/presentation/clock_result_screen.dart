@@ -1,10 +1,12 @@
 part of 'clock_screen.dart';
 
-/// Confirmation after a successful or pending-approval clock action.
+/// Confirmation after a successful or pending-approval clock action (Screen 09).
 class ClockResultScreen extends StatelessWidget {
-  const ClockResultScreen(
-      {required this.action, required this.record, super.key})
-      : pendingSubmission = null,
+  const ClockResultScreen({
+    required this.action,
+    required this.record,
+    super.key,
+  })  : pendingSubmission = null,
         schedule = null,
         pendingNote = null,
         pendingDistanceMeters = null;
@@ -28,6 +30,23 @@ class ClockResultScreen extends StatelessWidget {
   final String? pendingNote;
   final double? pendingDistanceMeters;
 
+  void _backToHome(BuildContext context) {
+    final rootNav = Navigator.of(context, rootNavigator: true);
+    try {
+      final today = context.read<TodayCubit>();
+      if (!today.isClosed) unawaited(today.load());
+    } catch (_) {
+      // Standalone widget tests may mount ClockResultScreen without TodayCubit.
+    }
+    final goRouter = GoRouter.maybeOf(context);
+    if (goRouter != null) {
+      rootNav.popUntil((route) => route.isFirst);
+      goRouter.go(AppRoutes.home);
+    } else if (rootNav.canPop()) {
+      rootNav.pop(true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -44,60 +63,43 @@ class ClockResultScreen extends StatelessWidget {
           pendingDistanceMeters != null &&
           pendingDistanceMeters! > office.radiusMeters;
       return Scaffold(
-        body: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) => SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: (constraints.maxHeight - 48).clamp(0, double.infinity),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      children: [
-                        const SizedBox(height: 16),
-                        Container(
-                          width: 88,
-                          height: 88,
-                          decoration: BoxDecoration(
-                            color:
-                                colors.tertiaryContainer.withValues(alpha: 0.45),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Center(
-                            child: Container(
-                              width: 60,
-                              height: 60,
-                              decoration: BoxDecoration(
-                                color: colors.tertiary,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(Icons.schedule_send_outlined,
-                                  size: 32, color: colors.onTertiary),
-                            ),
-                          ),
+        body: KnectPageBackground(
+          child: SafeArea(
+            child: Column(
+              children: [
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(19, 64, 19, 24),
+                    children: [
+                      const Center(
+                        child: KnectDuoIcon(KnectDuoIconName.clock, size: 70),
+                      ),
+                      const SizedBox(height: 18),
+                      Text(
+                        clockIn ? 'Clock in pending' : 'Clock out pending',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.headlineMedium,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '${Clock.hm(at, tz)}  ·  ${Clock.date(Clock.toZone(at, tz))}',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colors.onSurfaceVariant,
                         ),
-                        const SizedBox(height: 20),
-                        Text(
-                          clockIn ? 'Clock in pending' : 'Clock out pending',
-                          style: theme.textTheme.headlineSmall
-                              ?.copyWith(fontWeight: FontWeight.w600),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          '${Clock.hm(at, tz)} · ${Clock.date(Clock.toZone(at, tz))}',
-                          style: theme.textTheme.bodyLarge
-                              ?.copyWith(color: colors.onSurfaceVariant),
-                        ),
-                        const SizedBox(height: 14),
-                        const StatusChip('Pending', tone: StatusTone.warning),
-                        const SizedBox(height: 24),
-                        DetailGroup(children: [
+                      ),
+                      const SizedBox(height: 12),
+                      const Center(
+                        child: StatusChip('Pending', tone: StatusTone.warning),
+                      ),
+                      const SizedBox(height: 28),
+                      DetailGroup(
+                        children: [
                           if (office != null)
                             DetailRow(
-                              icon: Icons.place_outlined,
+                              duoIcon: outside
+                                  ? KnectDuoIconName.mapPinOff
+                                  : KnectDuoIconName.mapPin,
                               label: outside ? 'Outside office area' : 'Office',
                               value: pendingDistanceMeters == null
                                   ? office.name
@@ -105,38 +107,39 @@ class ClockResultScreen extends StatelessWidget {
                             ),
                           if (note != null && note.isNotEmpty)
                             DetailRow(
-                              icon: Icons.notes_outlined,
+                              duoIcon: KnectDuoIconName.fileText,
                               label: 'Notes',
                               value: note,
                             ),
                           const DetailRow(
-                            icon: Icons.how_to_reg_outlined,
+                            duoIcon: KnectDuoIconName.clipboardList,
                             label: 'Status',
                             value: 'Sent to your manager / HR for approval',
                           ),
-                        ]),
-                      ],
-                    ),
-                    Column(
-                      children: [
-                        const SizedBox(height: 24),
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton(
-                            onPressed: () => Navigator.pop(context, true),
-                            child: const Text('Back to home'),
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () =>
-                              pushPage(context, const AttendanceLogScreen()),
-                          child: const Text('View attendance log'),
-                        ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+                StickyBottomAction(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      FilledButton(
+                        onPressed: () => _backToHome(context),
+                        child: const Text('Back to home'),
+                      ),
+                      const SizedBox(height: 10),
+                      OutlinedButton(
+                        onPressed: () =>
+                            pushPage(context, const AttendanceLogScreen()),
+                        child: const Text('View attendance log'),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -163,100 +166,87 @@ class ClockResultScreen extends StatelessWidget {
             : (StatusTone.success, 'Shift complete');
 
     return Scaffold(
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: (constraints.maxHeight - 48).clamp(0, double.infinity),
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Column(
-                    children: [
-                      const SizedBox(height: 16),
-                      Container(
-                        width: 88,
-                        height: 88,
-                        decoration: BoxDecoration(
-                            color: colors.primaryContainer,
-                            shape: BoxShape.circle),
-                        child: Center(
-                          child: Container(
-                            width: 60,
-                            height: 60,
-                            decoration: BoxDecoration(
-                                color: colors.primary, shape: BoxShape.circle),
-                            child: Icon(Icons.check_rounded,
-                                size: 34, color: colors.onPrimary),
-                          ),
-                        ),
+      body: KnectPageBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(19, 76, 19, 24),
+                  children: [
+                    const Center(
+                      child: KnectDuoIcon(KnectDuoIconName.check, size: 70),
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      clockIn ? 'You are clocked in' : 'You are clocked out',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.headlineMedium,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      at == null
+                          ? Clock.date(record.date)
+                          : '${Clock.hm(at, record.timezone)}  ·  '
+                              '${Clock.date(Clock.toZone(at, record.timezone))}',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colors.onSurfaceVariant,
                       ),
-                      const SizedBox(height: 20),
-                      Text(
-                        clockIn ? 'You are clocked in' : 'You are clocked out',
-                        style: theme.textTheme.headlineSmall
-                            ?.copyWith(fontWeight: FontWeight.w600),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        at == null
-                            ? Clock.date(record.date)
-                            // Calendar date of the action itself; an overnight shift's
-                            // business date can be the day before.
-                            : '${Clock.hm(at, record.timezone)} · '
-                                '${Clock.date(Clock.toZone(at, record.timezone))}',
-                        style: theme.textTheme.bodyLarge
-                            ?.copyWith(color: colors.onSurfaceVariant),
-                      ),
-                      const SizedBox(height: 14),
-                      StatusChip(statusLabel, tone: tone),
-                      const SizedBox(height: 24),
-                      DetailGroup(children: [
+                    ),
+                    const SizedBox(height: 12),
+                    Center(child: StatusChip(statusLabel, tone: tone)),
+                    const SizedBox(height: 28),
+                    DetailGroup(
+                      children: [
                         if (record.officeName != null)
                           DetailRow(
-                            icon: Icons.place_outlined,
-                            label: outside ? 'Outside office area' : 'Office',
-                            value: distance == null
-                                ? record.officeName!
-                                : '${record.officeName!} · ${formatDistance(distance)}',
+                            duoIcon: outside
+                                ? KnectDuoIconName.mapPinOff
+                                : KnectDuoIconName.mapPin,
+                            label: outside
+                                ? 'Outside office area'
+                                : (distance == null
+                                    ? 'Office'
+                                    : '${formatDistance(distance)} from office'),
+                            value: record.officeName!,
                           ),
                         if (!clockIn && record.workMinutes != null)
                           DetailRow(
-                            icon: Icons.timelapse_outlined,
+                            duoIcon: KnectDuoIconName.timer,
                             label: 'Worked today',
                             value: Clock.duration(record.workMinutes!),
                           ),
                         for (final anomaly in record.anomalies)
                           DetailRow(
-                            icon: Icons.flag_outlined,
+                            duoIcon: KnectDuoIconName.flag,
                             label: 'Flagged for review',
                             value: anomaly.description ?? anomaly.type,
                           ),
-                      ]),
-                    ],
-                  ),
-                  Column(
-                    children: [
-                      const SizedBox(height: 24),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton(
-                          onPressed: () => Navigator.pop(context, true),
-                          child: const Text('Back to home'),
-                        ),
-                      ),
-                      TextButton(
-                          onPressed: () =>
-                              pushPage(context, const AttendanceLogScreen()),
-                          child: const Text('View attendance log')),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
+              StickyBottomAction(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    FilledButton(
+                      onPressed: () => _backToHome(context),
+                      child: const Text('Back to home'),
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton(
+                      onPressed: () =>
+                          pushPage(context, const AttendanceLogScreen()),
+                      child: const Text('View attendance log'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
